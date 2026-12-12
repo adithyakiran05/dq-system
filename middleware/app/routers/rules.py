@@ -6,7 +6,8 @@ from app.models.schemas import (
     RuleApproveAllRequest,
     RuleRejectRequest,
     RuleRejectAllRequest,
-    RuleUpdateRequest
+    RuleUpdateRequest,
+    ActiveRuleUpdateRequest
 )
 import logging
 
@@ -103,3 +104,46 @@ def get_rules_history(request: Request):
             message=f"AWS RDS Database unreachable: {str(e)}",
             data=[]
         )
+
+
+@router.get("/active", response_model=StandardResponse)
+def get_active_rules(request: Request):
+    tenant_id = getattr(request.state, "tenant_id", "default")
+    try:
+        rules = rules_service.get_active_rules(tenant_id=tenant_id)
+        return StandardResponse(status="success", data=rules)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/active/{rule_id}", response_model=StandardResponse)
+def update_active_rule(rule_id: int, body: ActiveRuleUpdateRequest, request: Request):
+    try:
+        tenant_id = getattr(request.state, "tenant_id", "default")
+        updated = rules_service.update_active_rule(
+            rule_id=rule_id,
+            rule_config=body.rule_config,
+            severity=body.severity,
+            tenant_id=tenant_id,
+        )
+        if not updated:
+            raise HTTPException(status_code=404, detail="Active rule not found")
+        return StandardResponse(status="success", message="Active rule updated")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/active/{rule_id}", response_model=StandardResponse)
+def delete_active_rule(rule_id: int, request: Request):
+    try:
+        tenant_id = getattr(request.state, "tenant_id", "default")
+        deleted = rules_service.delete_active_rule(rule_id, tenant_id=tenant_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Active rule not found")
+        return StandardResponse(status="success", message="Active rule deleted")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

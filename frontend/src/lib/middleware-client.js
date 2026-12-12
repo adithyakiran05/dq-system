@@ -73,6 +73,14 @@ export const middlewareApi = {
   }),
   getRulesSummary: () => fetchFromMiddleware('/api/v1/rules/summary'),
   getRulesHistory: () => fetchFromMiddleware('/api/v1/rules/history'),
+  getActiveRules: () => fetchFromMiddleware('/api/v1/rules/active'),
+  updateActiveRule: (rule_id, rule_config, severity = null) => fetchFromMiddleware(`/api/v1/rules/active/${rule_id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ rule_config, severity })
+  }),
+  deleteActiveRule: (rule_id) => fetchFromMiddleware(`/api/v1/rules/active/${rule_id}`, {
+    method: 'DELETE'
+  }),
 
   // Custom Configurations & Uploads
   getConfigs: () => fetchFromMiddleware('/api/v1/configs'),

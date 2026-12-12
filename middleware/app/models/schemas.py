@@ -18,6 +18,10 @@ class RuleUpdateRequest(BaseModel):
     rule_id: int
     rule_config: Union[dict[str, Any], str]
 
+class ActiveRuleUpdateRequest(BaseModel):
+    rule_config: Union[dict[str, Any], str]
+    severity: Optional[str] = None
+
 # ----------------- Config Schemas -----------------
 class ConfigSaveRequest(BaseModel):
     config_text: str

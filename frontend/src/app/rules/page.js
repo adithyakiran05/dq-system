@@ -19,6 +19,10 @@ export default function Home() {
   const [profiling, setProfiling] = useState(false);
   const [activeTab, setActiveTab] = useState('review');
   const [history, setHistory] = useState([]);
+  const [activeRules, setActiveRules] = useState([]);
+  const [editingActiveId, setEditingActiveId] = useState(null);
+  const [editActiveConfigText, setEditActiveConfigText] = useState('');
+  const [editActiveSeverity, setEditActiveSeverity] = useState('MEDIUM');
   
   // Rule Parameterization & Selection State
   const [editingRuleId, setEditingRuleId] = useState(null);
@@ -46,6 +50,15 @@ export default function Home() {
     }
   };
 
+  const fetchActiveRules = async () => {
+    try {
+      const res = await middlewareApi.getActiveRules();
+      setActiveRules(res.data || []);
+    } catch (e) {
+      console.warn("Could not fetch active rules:", e);
+    }
+  };
+
   const fetchConfigs = async () => {
     try {
       const res = await middlewareApi.getConfigs();
@@ -59,6 +72,7 @@ export default function Home() {
     fetchRules();
     fetchConfigs();
     fetchHistory();
+    fetchActiveRules();
     
     // Background polling: sync proposed rules every 15s without saturating the connection
     const interval = setInterval(() => {
@@ -70,10 +84,12 @@ export default function Home() {
     return () => clearInterval(interval);
   }, []);
 
-  // Fetch history when user switches to the history tab
+  // Fetch history or active rules when user switches tabs
   useEffect(() => {
     if (activeTab === 'history') {
       fetchHistory();
+    } else if (activeTab === 'active') {
+      fetchActiveRules();
     }
   }, [activeTab]);
 
@@ -278,10 +294,20 @@ export default function Home() {
             Rules Review
           </button>
           <button
+            onClick={() => setActiveTab('active')}
+            className={`pb-2 px-1 font-medium transition-colors cursor-pointer ${
+              activeTab === 'active'
+                ? 'text-emerald-400 border-b-2 border-emerald-400'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Active Rules ({activeRules.length})
+          </button>
+          <button
             onClick={() => setActiveTab('history')}
-            className={`pb-2 px-1 font-medium transition-colors ${
+            className={`pb-2 px-1 font-medium transition-colors cursor-pointer ${
               activeTab === 'history'
-                ? 'text-blue-400 border-b-2 border-blue-400'
+                ? 'text-emerald-400 border-b-2 border-emerald-400'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -612,6 +638,134 @@ export default function Home() {
           )}
         </div>
           </>
+        ) : activeTab === 'active' ? (
+          <div className="bg-[#11141b] rounded-xl border border-white/[0.08] overflow-hidden shadow-2xl">
+            {activeRules.length === 0 ? (
+              <div className="p-12 text-center text-slate-400">
+                <p>No active rules yet. Approve proposed rules to activate them.</p>
+              </div>
+            ) : (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#090b0e]/60 text-slate-400 text-xs uppercase tracking-wider">
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Source / Table</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Column</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">DQ Type</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Rule</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Severity</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Config</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06] text-sm">
+                  {activeRules.map(rule => (
+                    <tr key={rule.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="p-4">
+                        <div className="font-medium text-slate-200">{rule.table_name}</div>
+                        <div className="text-[11px] font-mono text-cyan-300/80">{rule.connection_name || 'Saved Source'}</div>
+                      </td>
+                      <td className="p-4 text-slate-300">{rule.column_name}</td>
+                      <td className="p-4">
+                        <span className="px-2.5 py-0.5 bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 rounded-full text-xs font-semibold">
+                          {rule.dq_type || 'Validity'}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        <span className="px-2.5 py-0.5 bg-emerald-500/15 text-emerald-300 rounded-full text-xs font-mono">
+                          {rule.rule_type}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        {editingActiveId === rule.id ? (
+                          <select
+                            value={editActiveSeverity}
+                            onChange={(e) => setEditActiveSeverity(e.target.value)}
+                            className="bg-[#090b0e] border border-white/[0.15] rounded px-2 py-1 text-xs text-slate-200"
+                          >
+                            <option value="CRITICAL">CRITICAL</option>
+                            <option value="HIGH">HIGH</option>
+                            <option value="MEDIUM">MEDIUM</option>
+                            <option value="LOW">LOW</option>
+                          </select>
+                        ) : (
+                          <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                            rule.severity === 'CRITICAL' ? 'bg-rose-500/15 text-rose-400' :
+                            rule.severity === 'HIGH' ? 'bg-amber-500/15 text-amber-400' :
+                            'bg-slate-500/15 text-slate-300'
+                          }`}>
+                            {rule.severity || 'MEDIUM'}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-4">
+                        {editingActiveId === rule.id ? (
+                          <textarea
+                            className="w-full bg-[#090b0e] border border-white/[0.15] rounded p-2 text-xs font-mono text-slate-300 min-h-[60px]"
+                            value={editActiveConfigText}
+                            onChange={(e) => setEditActiveConfigText(e.target.value)}
+                          />
+                        ) : (
+                          <span className="text-xs font-mono text-slate-300 max-w-xs block truncate" title={JSON.stringify(rule.rule_config)}>
+                            {JSON.stringify(rule.rule_config)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-4 flex gap-2">
+                        {editingActiveId === rule.id ? (
+                          <>
+                            <button
+                              onClick={async () => {
+                                try {
+                                  const parsed = JSON.parse(editActiveConfigText);
+                                  await middlewareApi.updateActiveRule(rule.id, parsed, editActiveSeverity);
+                                  setEditingActiveId(null);
+                                  fetchActiveRules();
+                                } catch (e) {
+                                  alert('Invalid JSON or update failed: ' + e.message);
+                                }
+                              }}
+                              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3 py-1 rounded text-xs font-semibold cursor-pointer"
+                            >
+                              Save
+                            </button>
+                            <button
+                              onClick={() => setEditingActiveId(null)}
+                              className="bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded text-xs font-medium text-slate-200 cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => {
+                                setEditingActiveId(rule.id);
+                                setEditActiveConfigText(JSON.stringify(rule.rule_config, null, 2));
+                                setEditActiveSeverity(rule.severity || 'MEDIUM');
+                              }}
+                              className="bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded text-xs font-medium text-slate-200 cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              onClick={async () => {
+                                if (!confirm('Delete this active rule?')) return;
+                                await middlewareApi.deleteActiveRule(rule.id);
+                                setActiveRules(prev => prev.filter(r => r.id !== rule.id));
+                              }}
+                              className="bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/30 px-3 py-1 rounded text-xs font-medium transition-colors cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         ) : (
           <div className="space-y-6">
             {history.length > 0 && (() => {

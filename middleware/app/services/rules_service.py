@@ -112,4 +112,45 @@ class RulesService:
                 r["pending_rate"] = round((pend / total) * 100, 1) if total > 0 else 0.0
             return rows
 
+    @staticmethod
+    def get_active_rules(tenant_id: Optional[str] = None) -> list[dict]:
+        with get_db_cursor(tenant_id) as cur:
+            cur.execute("""
+                SELECT r.id, r.data_source_id, ds.connection_name, r.table_name,
+                       r.column_name, r.rule_type, r.rule_config, r.severity,
+                       r.confidence, r.generated_by, r.dq_type, r.created_at
+                FROM dq_rules r
+                LEFT JOIN data_sources ds ON ds.id = r.data_source_id
+                ORDER BY r.created_at DESC, r.id DESC
+            """)
+            return fetch_all_as_dicts(cur)
+
+    @staticmethod
+    def update_active_rule(
+        rule_id: int,
+        rule_config: any,
+        severity: Optional[str] = None,
+        tenant_id: Optional[str] = None,
+    ) -> bool:
+        if isinstance(rule_config, dict):
+            rule_config = json.dumps(rule_config)
+        with get_db_cursor(tenant_id) as cur:
+            if severity:
+                cur.execute(
+                    "UPDATE dq_rules SET rule_config = %s::jsonb, severity = %s WHERE id = %s RETURNING id",
+                    (rule_config, severity.upper(), rule_id),
+                )
+            else:
+                cur.execute(
+                    "UPDATE dq_rules SET rule_config = %s::jsonb WHERE id = %s RETURNING id",
+                    (rule_config, rule_id),
+                )
+            return cur.fetchone() is not None
+
+    @staticmethod
+    def delete_active_rule(rule_id: int, tenant_id: Optional[str] = None) -> bool:
+        with get_db_cursor(tenant_id) as cur:
+            cur.execute("DELETE FROM dq_rules WHERE id = %s RETURNING id", (rule_id,))
+            return cur.fetchone() is not None
+
 rules_service = RulesService()
