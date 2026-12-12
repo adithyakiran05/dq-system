@@ -13,14 +13,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Data Quality AI Agent",
-  description: "AI powered multi-tenant data quality platform",
+  title: "Vanguard DQ — Autonomous Data Quality Platform",
+  description: "Multi-tenant pushdown data quality observability & rule synthesis",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}>
-      <body className="min-h-full flex bg-[#0a0a0a] text-[#ededed]">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-[#F5F6F8] text-[#111827]">
         <AppShell>{children}</AppShell>
       </body>
     </html>

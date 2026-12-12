@@ -179,170 +179,176 @@ export default function Home() {
   );
 
   return (
-    <div className="min-h-screen bg-[#090b0e] text-white p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
-            DQ Rules Review
+    <div className="space-y-7">
+      {/* Overlapping Header Card */}
+      <div className="bg-white rounded-2xl border border-[#EAECF0] shadow-[0_12px_32px_rgba(15,23,42,0.06)] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            Policies, Alerts &amp; Schedules
           </h1>
-          <div className="flex gap-4">
-            <button 
-              onClick={() => setShowAddConfig(!showAddConfig)}
-              className="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-lg text-sm font-semibold transition-colors text-slate-200"
-            >
-              {showAddConfig ? "Hide Add Config" : "Add Custom Config"}
-            </button>
-            <button 
-              onClick={() => setShowManageConfigs(!showManageConfigs)}
-              className="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-lg text-sm font-semibold transition-colors text-slate-200"
-            >
-              {showManageConfigs ? "Hide Manage Configs" : "Manage Configs"}
-            </button>
-            <button 
-              onClick={handleGenerate}
-              disabled={generating}
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-6 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50"
-            >
-              {generating ? "Triggering..." : "Generate New Rules"}
-            </button>
-          </div>
+          <p className="text-slate-500 text-xs mt-1">
+            Upload domain policy documents, manage custom constraints, and configure automated audit alerts.
+          </p>
         </div>
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => setShowAddConfig(!showAddConfig)}
+            className="bg-white hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold transition-colors text-slate-700 cursor-pointer"
+          >
+            {showAddConfig ? "Hide Add Config" : "Add Custom Config"}
+          </button>
+          <button
+            onClick={() => setShowManageConfigs(!showManageConfigs)}
+            className="bg-white hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold transition-colors text-slate-700 cursor-pointer"
+          >
+            {showManageConfigs ? "Hide Manage Configs" : "Manage Configs"}
+          </button>
+          <button
+            onClick={handleGenerate}
+            disabled={generating}
+            className="bg-[#1B2330] hover:bg-slate-800 text-white font-semibold px-5 py-2 rounded-xl text-sm transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {generating ? "Triggering..." : "Generate New Rules"}
+          </button>
+        </div>
+      </div>
 
-        {showAddConfig && (
-          <div className="bg-[#11141b] rounded-xl border border-white/[0.08] p-6 mb-8 shadow-xl">
-          <h2 className="text-xl font-semibold mb-2 text-slate-200">Custom Business Constraints (Optional)</h2>
-          <p className="text-slate-400 text-sm mb-4">
-            Provide specific requirements for rule generation as plain text or upload a PDF document.
+      {showAddConfig && (
+        <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
+          <h2 className="text-base font-semibold mb-1 text-slate-900">Custom Business Constraints (Optional)</h2>
+          <p className="text-slate-500 text-xs mb-4">
+            Provide specific requirements for rule generation as plain text or upload a PDF/TXT document.
           </p>
           <div className="flex flex-col gap-4 mb-4">
             <textarea
               value={customConfigText}
               onChange={(e) => setCustomConfigText(e.target.value)}
               disabled={!!selectedFile}
-              className="w-full bg-[#090b0e] border border-slate-600 rounded-lg p-4 text-sm text-slate-200 h-32 focus:outline-none focus:border-indigo-500 disabled:opacity-50"
+              className="w-full bg-[#F9FAFB] border border-slate-200 rounded-xl p-4 text-sm text-slate-900 h-32 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
               placeholder="Type your custom requirements here..."
             />
             <div className="flex items-center gap-4">
-              <span className="text-slate-400 text-sm font-medium">OR upload a PDF:</span>
-              <input 
-                type="file" 
+              <span className="text-slate-500 text-sm font-medium">OR upload a PDF / TXT:</span>
+              <input
+                type="file"
                 accept=".pdf,.txt"
                 onChange={(e) => setSelectedFile(e.target.files[0])}
                 disabled={customConfigText.length > 0}
-                className="text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 disabled:opacity-50"
+                className="text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 disabled:opacity-50"
               />
             </div>
           </div>
           <button
             onClick={handleSaveConfig}
             disabled={savingConfig}
-            className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
+            className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
           >
             {savingConfig ? "Saving..." : "Save Custom Configs"}
           </button>
         </div>
-        )}
+      )}
 
-        {showManageConfigs && configs.length > 0 && (
-          <div className="bg-[#11141b] rounded-xl border border-white/[0.08] p-6 mb-8 shadow-xl">
-            <h2 className="text-xl font-semibold mb-4 text-slate-200">Active Configurations</h2>
-            <div className="space-y-3">
-              {configs.map(conf => (
-                <div key={conf.id} className="bg-[#090b0e]/60 border border-white/[0.08] rounded-lg p-4 flex justify-between items-center">
-                  <div className="flex-1 pr-4">
-                    <p className="text-slate-300 text-sm font-mono truncate max-w-4xl">{conf.config_text.substring(0, 150)}{conf.config_text.length > 150 ? '...' : ''}</p>
-                    <p className="text-slate-500 text-xs mt-1">Uploaded: {new Date(conf.created_at).toLocaleString()}</p>
-                  </div>
-                  <button 
-                    onClick={() => handleDeleteConfig(conf.id)}
-                    className="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white border border-red-500/20 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors"
-                  >
-                    Delete
-                  </button>
+      {showManageConfigs && configs.length > 0 && (
+        <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
+          <h2 className="text-base font-semibold mb-4 text-slate-900">Active Configurations</h2>
+          <div className="space-y-3">
+            {configs.map(conf => (
+              <div key={conf.id} className="bg-[#F9FAFB] border border-slate-200 rounded-xl p-4 flex justify-between items-center">
+                <div className="flex-1 pr-4">
+                  <p className="text-slate-800 text-sm font-mono truncate max-w-4xl">{conf.config_text.substring(0, 150)}{conf.config_text.length > 150 ? '...' : ''}</p>
+                  <p className="text-slate-400 text-xs mt-1">Uploaded: {new Date(conf.created_at).toLocaleString()}</p>
                 </div>
+                <button
+                  onClick={() => handleDeleteConfig(conf.id)}
+                  className="bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="bg-white rounded-2xl border border-[#EAECF0] overflow-hidden shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
+        {/* Toolbar for bulk actions and filtering */}
+        <div className="p-4 border-b border-slate-100 bg-[#F9FAFB] flex flex-wrap justify-between items-center gap-3">
+          <div className="flex items-center gap-3">
+            <label className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Filter by DQ Type:</label>
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-emerald-500 text-slate-800"
+            >
+              {dqTypes.map(type => (
+                <option key={type} value={type}>{type || 'Unknown'}</option>
               ))}
-            </div>
-          </div>
-        )}
-
-        <div className="bg-[#11141b] rounded-xl border border-white/[0.08] overflow-hidden shadow-xl">
-          {/* Toolbar for bulk actions and filtering */}
-          <div className="p-4 border-b border-white/[0.08] bg-[#090b0e]/40 flex justify-between items-center">
-            <div className="flex items-center gap-4">
-              <label className="text-sm text-slate-400 font-medium">Filter by DQ Type:</label>
-              <select 
-                value={filterType}
-                onChange={(e) => setFilterType(e.target.value)}
-                className="bg-[#11141b] border border-slate-600 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 text-slate-200"
-              >
-                {dqTypes.map(type => (
-                  <option key={type} value={type}>{type || 'Unknown'}</option>
-                ))}
-              </select>
-            </div>
-            
-            <div className="flex items-center gap-3">
-              <button 
-                onClick={handleApproveAll}
-                disabled={filteredRules.length === 0}
-                className="bg-emerald-600 hover:bg-emerald-700 px-4 py-1.5 rounded-md text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Approve All ({filteredRules.length})
-              </button>
-              <button 
-                onClick={handleRejectAll}
-                disabled={filteredRules.length === 0}
-                className="bg-red-500 hover:bg-red-600 px-4 py-1.5 rounded-md text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Reject All ({filteredRules.length})
-              </button>
-            </div>
+            </select>
           </div>
 
-          {loading ? (
-            <div className="p-8 text-center text-slate-400">Loading rules...</div>
-          ) : filteredRules.length === 0 ? (
-            <div className="p-8 text-center text-slate-400">No proposed rules found.</div>
-          ) : (
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={handleApproveAll}
+              disabled={filteredRules.length === 0}
+              className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              Approve All ({filteredRules.length})
+            </button>
+            <button
+              onClick={handleRejectAll}
+              disabled={filteredRules.length === 0}
+              className="bg-rose-600 hover:bg-rose-500 text-white px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              Reject All ({filteredRules.length})
+            </button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="p-8 text-center text-slate-500 text-sm">Loading rules...</div>
+        ) : filteredRules.length === 0 ? (
+          <div className="p-8 text-center text-slate-500 text-sm">No proposed rules found.</div>
+        ) : (
+          <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#090b0e]/60 border-b border-white/[0.08]">
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Table</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Column</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">DQ Type</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Rule</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Config</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Actions</th>
+                <tr className="bg-[#F9FAFB] border-b border-slate-200">
+                  <th className="p-4 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">Table</th>
+                  <th className="p-4 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">Column</th>
+                  <th className="p-4 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">DQ Type</th>
+                  <th className="p-4 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">Rule</th>
+                  <th className="p-4 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">Config</th>
+                  <th className="p-4 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-slate-100">
                 {filteredRules.map(rule => (
-                  <tr key={rule.id} className="border-b border-white/[0.06] hover:bg-slate-700/20 transition-colors">
-                    <td className="p-4 text-sm font-medium">{rule.table_name}</td>
-                    <td className="p-4 text-sm">{rule.column_name}</td>
+                  <tr key={rule.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="p-4 text-sm font-medium text-slate-900">{rule.table_name}</td>
+                    <td className="p-4 text-sm text-slate-700">{rule.column_name}</td>
                     <td className="p-4">
-                      <span className="px-3 py-1 bg-sky-500/10 text-sky-400 border border-sky-500/20 rounded-full text-xs font-semibold">
+                      <span className="px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-semibold">
                         {rule.dq_type || 'Unknown'}
                       </span>
                     </td>
                     <td className="p-4">
-                      <span className="px-3 py-1 bg-indigo-500/20 text-indigo-300 rounded-full text-xs font-semibold">
+                      <span className="px-2.5 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-full text-xs font-semibold font-mono">
                         {rule.rule_type}
                       </span>
                     </td>
-                    <td className="p-4 text-xs font-mono text-slate-300">
+                    <td className="p-4 text-xs font-mono text-slate-600">
                       {JSON.stringify(rule.rule_config)}
                     </td>
                     <td className="p-4 flex gap-2">
-                      <button 
+                      <button
                         onClick={() => handleApprove(rule.id)}
-                        className="bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded text-xs font-medium transition-colors"
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                       >
                         Approve
                       </button>
-                      <button 
+                      <button
                         onClick={() => handleReject(rule.id)}
-                        className="bg-red-500 hover:bg-red-600 px-3 py-1 rounded text-xs font-medium transition-colors"
+                        className="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                       >
                         Reject
                       </button>
@@ -351,151 +357,151 @@ export default function Home() {
                 ))}
               </tbody>
             </table>
-          )}
-        </div>
+          </div>
+        )}
+      </div>
 
-        {/* Self-Serve Alert Channels & Audit Schedules */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-10">
-          {/* Alert Channels */}
-          <div className="bg-[#11141b] rounded-xl border border-white/[0.08] p-6 shadow-xl">
-            <h2 className="text-lg font-bold text-white mb-1">Violation Alert Channels</h2>
-            <p className="text-xs text-slate-400 mb-4">Send real-time Slack or Webhook notifications when pushdown audits find violations.</p>
+      {/* Self-Serve Alert Channels & Audit Schedules */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Alert Channels */}
+        <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
+          <h2 className="text-base font-semibold text-slate-900 mb-1">Violation Alert Channels</h2>
+          <p className="text-xs text-slate-500 mb-4">Send real-time Slack or Webhook notifications when pushdown audits find violations.</p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-              <input
-                type="text"
-                placeholder="Channel Name (e.g. #data-alerts)"
-                value={newChannel.channel_name}
-                onChange={(e) => setNewChannel(p => ({ ...p, channel_name: e.target.value }))}
-                className="bg-[#090b0e] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white"
-              />
-              <select
-                value={newChannel.channel_type}
-                onChange={(e) => setNewChannel(p => ({ ...p, channel_type: e.target.value }))}
-                className="bg-[#090b0e] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white"
-              >
-                <option value="slack">Slack Webhook</option>
-                <option value="webhook">Custom JSON Webhook</option>
-                <option value="email">Email</option>
-              </select>
-            </div>
-            <div className="flex gap-2 mb-4">
-              <input
-                type="text"
-                placeholder="https://hooks.slack.com/services/... or email"
-                value={newChannel.target}
-                onChange={(e) => setNewChannel(p => ({ ...p, target: e.target.value }))}
-                className="flex-1 bg-[#090b0e] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white"
-              />
-              <select
-                value={newChannel.min_severity}
-                onChange={(e) => setNewChannel(p => ({ ...p, min_severity: e.target.value }))}
-                className="bg-[#090b0e] border border-white/[0.08] rounded-lg px-2 py-2 text-xs text-white"
-              >
-                <option value="CRITICAL">CRITICAL</option>
-                <option value="HIGH">HIGH+</option>
-                <option value="MEDIUM">MEDIUM+</option>
-                <option value="LOW">ALL</option>
-              </select>
-              <button
-                onClick={async () => {
-                  if (!newChannel.channel_name || !newChannel.target) return;
-                  await middlewareApi.saveAlertChannel(newChannel.channel_name, newChannel.channel_type, newChannel.target, newChannel.min_severity);
-                  setNewChannel({ channel_name: '', channel_type: 'slack', target: '', min_severity: 'HIGH' });
-                  fetchAlertsAndSchedules();
-                }}
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
-              >
-                Add
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {alertChannels.length === 0 ? (
-                <div className="text-xs text-slate-500 italic">No alert channels configured yet.</div>
-              ) : alertChannels.map(ch => (
-                <div key={ch.id} className="flex items-center justify-between bg-[#090b0e]/70 border border-white/[0.06] rounded-lg px-3 py-2 text-xs">
-                  <div>
-                    <span className="font-semibold text-white">{ch.channel_name}</span>
-                    <span className="ml-2 px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 uppercase text-[10px]">{ch.channel_type}</span>
-                    <span className="ml-2 text-slate-400">{ch.min_severity}+</span>
-                  </div>
-                  <button
-                    onClick={async () => { await middlewareApi.deleteAlertChannel(ch.id); fetchAlertsAndSchedules(); }}
-                    className="text-red-400 hover:text-red-300 text-xs cursor-pointer"
-                  >
-                    Delete
-                  </button>
-                </div>
-              ))}
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+            <input
+              type="text"
+              placeholder="Channel Name (e.g. #data-alerts)"
+              value={newChannel.channel_name}
+              onChange={(e) => setNewChannel(p => ({ ...p, channel_name: e.target.value }))}
+              className="bg-[#F9FAFB] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+            />
+            <select
+              value={newChannel.channel_type}
+              onChange={(e) => setNewChannel(p => ({ ...p, channel_type: e.target.value }))}
+              className="bg-[#F9FAFB] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+            >
+              <option value="slack">Slack Webhook</option>
+              <option value="webhook">Custom JSON Webhook</option>
+              <option value="email">Email</option>
+            </select>
+          </div>
+          <div className="flex gap-2 mb-4">
+            <input
+              type="text"
+              placeholder="https://hooks.slack.com/services/... or email"
+              value={newChannel.target}
+              onChange={(e) => setNewChannel(p => ({ ...p, target: e.target.value }))}
+              className="flex-1 bg-[#F9FAFB] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+            />
+            <select
+              value={newChannel.min_severity}
+              onChange={(e) => setNewChannel(p => ({ ...p, min_severity: e.target.value }))}
+              className="bg-[#F9FAFB] border border-slate-200 rounded-lg px-2 py-2 text-xs text-slate-900"
+            >
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH+</option>
+              <option value="MEDIUM">MEDIUM+</option>
+              <option value="LOW">ALL</option>
+            </select>
+            <button
+              onClick={async () => {
+                if (!newChannel.channel_name || !newChannel.target) return;
+                await middlewareApi.saveAlertChannel(newChannel.channel_name, newChannel.channel_type, newChannel.target, newChannel.min_severity);
+                setNewChannel({ channel_name: '', channel_type: 'slack', target: '', min_severity: 'HIGH' });
+                fetchAlertsAndSchedules();
+              }}
+              className="bg-[#1B2330] hover:bg-slate-800 text-white font-semibold px-3.5 py-2 rounded-lg text-xs cursor-pointer"
+            >
+              Add
+            </button>
           </div>
 
-          {/* Audit Schedules */}
-          <div className="bg-[#11141b] rounded-xl border border-white/[0.08] p-6 shadow-xl">
-            <h2 className="text-lg font-bold text-white mb-1">Automated Audit Schedules</h2>
-            <p className="text-xs text-slate-400 mb-4">Schedule recurring pushdown audits on your saved data sources.</p>
-
-            <div className="flex flex-wrap gap-2 mb-4">
-              <select
-                value={newSchedule.data_source_id}
-                onChange={(e) => setNewSchedule(p => ({ ...p, data_source_id: e.target.value }))}
-                className="flex-1 bg-[#090b0e] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white"
-              >
-                {savedSources.length === 0 ? (
-                  <option value="">No Saved Sources</option>
-                ) : savedSources.map(s => (
-                  <option key={s.id} value={s.id}>{s.connection_name}</option>
-                ))}
-              </select>
-              <input
-                type="text"
-                placeholder="Table name (e.g. orders)"
-                value={newSchedule.table_name}
-                onChange={(e) => setNewSchedule(p => ({ ...p, table_name: e.target.value }))}
-                className="w-36 bg-[#090b0e] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white"
-              />
-              <select
-                value={newSchedule.frequency}
-                onChange={(e) => setNewSchedule(p => ({ ...p, frequency: e.target.value }))}
-                className="bg-[#090b0e] border border-white/[0.08] rounded-lg px-2 py-2 text-xs text-white"
-              >
-                <option value="hourly">Hourly</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-              </select>
-              <button
-                onClick={async () => {
-                  if (!newSchedule.data_source_id || !newSchedule.table_name) return;
-                  await middlewareApi.saveAuditSchedule(Number(newSchedule.data_source_id), newSchedule.table_name, newSchedule.frequency);
-                  setNewSchedule(p => ({ ...p, table_name: '' }));
-                  fetchAlertsAndSchedules();
-                }}
-                className="bg-emerald-600 hover:bg-emerald-500 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
-              >
-                Schedule
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {auditSchedules.length === 0 ? (
-                <div className="text-xs text-slate-500 italic">No automated schedules configured yet.</div>
-              ) : auditSchedules.map(sch => (
-                <div key={sch.id} className="flex items-center justify-between bg-[#090b0e]/70 border border-white/[0.06] rounded-lg px-3 py-2 text-xs">
-                  <div>
-                    <span className="font-semibold text-white">{sch.table_name}</span>
-                    <span className="ml-2 text-slate-400">({sch.connection_name || `Source #${sch.data_source_id}`})</span>
-                    <span className="ml-2 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 uppercase text-[10px]">{sch.frequency}</span>
-                  </div>
-                  <button
-                    onClick={async () => { await middlewareApi.deleteAuditSchedule(sch.id); fetchAlertsAndSchedules(); }}
-                    className="text-red-400 hover:text-red-300 text-xs cursor-pointer"
-                  >
-                    Delete
-                  </button>
+          <div className="space-y-2">
+            {alertChannels.length === 0 ? (
+              <div className="text-xs text-slate-400 italic">No alert channels configured yet.</div>
+            ) : alertChannels.map(ch => (
+              <div key={ch.id} className="flex items-center justify-between bg-[#F9FAFB] border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                <div>
+                  <span className="font-semibold text-slate-900">{ch.channel_name}</span>
+                  <span className="ml-2 px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 uppercase text-[10px]">{ch.channel_type}</span>
+                  <span className="ml-2 text-slate-500">{ch.min_severity}+</span>
                 </div>
+                <button
+                  onClick={async () => { await middlewareApi.deleteAlertChannel(ch.id); fetchAlertsAndSchedules(); }}
+                  className="text-rose-600 hover:text-rose-700 text-xs font-medium cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Audit Schedules */}
+        <div className="bg-white rounded-2xl border border-[#EAECF0] p-6 shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
+          <h2 className="text-base font-semibold text-slate-900 mb-1">Automated Audit Schedules</h2>
+          <p className="text-xs text-slate-500 mb-4">Schedule recurring pushdown audits on your saved data sources.</p>
+
+          <div className="flex flex-wrap gap-2 mb-4">
+            <select
+              value={newSchedule.data_source_id}
+              onChange={(e) => setNewSchedule(p => ({ ...p, data_source_id: e.target.value }))}
+              className="flex-1 bg-[#F9FAFB] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+            >
+              {savedSources.length === 0 ? (
+                <option value="">No Saved Sources</option>
+              ) : savedSources.map(s => (
+                <option key={s.id} value={s.id}>{s.connection_name}</option>
               ))}
-            </div>
+            </select>
+            <input
+              type="text"
+              placeholder="Table name (e.g. orders)"
+              value={newSchedule.table_name}
+              onChange={(e) => setNewSchedule(p => ({ ...p, table_name: e.target.value }))}
+              className="w-36 bg-[#F9FAFB] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+            />
+            <select
+              value={newSchedule.frequency}
+              onChange={(e) => setNewSchedule(p => ({ ...p, frequency: e.target.value }))}
+              className="bg-[#F9FAFB] border border-slate-200 rounded-lg px-2 py-2 text-xs text-slate-900"
+            >
+              <option value="hourly">Hourly</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+            </select>
+            <button
+              onClick={async () => {
+                if (!newSchedule.data_source_id || !newSchedule.table_name) return;
+                await middlewareApi.saveAuditSchedule(Number(newSchedule.data_source_id), newSchedule.table_name, newSchedule.frequency);
+                setNewSchedule(p => ({ ...p, table_name: '' }));
+                fetchAlertsAndSchedules();
+              }}
+              className="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+            >
+              Schedule
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {auditSchedules.length === 0 ? (
+              <div className="text-xs text-slate-400 italic">No automated schedules configured yet.</div>
+            ) : auditSchedules.map(sch => (
+              <div key={sch.id} className="flex items-center justify-between bg-[#F9FAFB] border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                <div>
+                  <span className="font-semibold text-slate-900">{sch.table_name}</span>
+                  <span className="ml-2 text-slate-500">({sch.connection_name || `Source #${sch.data_source_id}`})</span>
+                  <span className="ml-2 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase text-[10px]">{sch.frequency}</span>
+                </div>
+                <button
+                  onClick={async () => { await middlewareApi.deleteAuditSchedule(sch.id); fetchAlertsAndSchedules(); }}
+                  className="text-rose-600 hover:text-rose-700 text-xs font-medium cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       </div>
