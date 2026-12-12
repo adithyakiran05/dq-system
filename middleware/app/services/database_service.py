@@ -1,4 +1,6 @@
 import re
+import json
+from typing import Optional
 from app.db.connection import get_db_cursor, fetch_all_as_dicts
 
 IDENTIFIER_REGEX = re.compile(r"^[a-zA-Z0-9_]+$")
@@ -43,5 +45,47 @@ class DatabaseService:
             columns_ret = [desc[0] for desc in cur.description]
             row = cur.fetchone()
             return dict(zip(columns_ret, row)) if row else {}
+
+    @staticmethod
+    def save_profile(stats: dict, tenant_id: Optional[str] = None) -> None:
+        """Persists pushdown column profile statistics into dq_profiles under tenant RLS."""
+        table_name = stats.get("table_name")
+        column_name = stats.get("column_name")
+        if not table_name or not column_name:
+            return
+
+        with get_db_cursor(tenant_id) as cur:
+            cur.execute(
+                "DELETE FROM dq_profiles WHERE table_name = %s AND column_name = %s",
+                (table_name, column_name),
+            )
+            cur.execute(
+                """
+                INSERT INTO dq_profiles (
+                    table_name, column_name, data_type, total_rows,
+                    null_count, null_rate, distinct_count, distinct_rate,
+                    min_value, max_value, avg_value, stddev_value,
+                    min_length, max_length, sample_values
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                """,
+                (
+                    table_name,
+                    column_name,
+                    stats.get("data_type"),
+                    stats.get("total_rows"),
+                    stats.get("null_count"),
+                    stats.get("null_rate"),
+                    stats.get("distinct_count"),
+                    stats.get("distinct_rate"),
+                    str(stats["min_value"])[:255] if stats.get("min_value") is not None else None,
+                    str(stats["max_value"])[:255] if stats.get("max_value") is not None else None,
+                    stats.get("avg_value"),
+                    stats.get("stddev_value"),
+                    stats.get("min_length"),
+                    stats.get("max_length"),
+                    json.dumps(stats.get("sample_values", []), default=str),
+                ),
+            )
 
 database_service = DatabaseService()

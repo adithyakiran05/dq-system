@@ -114,6 +114,10 @@ export const middlewareApi = {
     method: 'POST',
     body: JSON.stringify({ source_type, credentials, table_name, column_name, data_type, schema_name, data_source_id })
   }),
+  profileSource: (source_type, credentials, schema_name, data_source_id) => fetchFromMiddleware('/api/v1/connectors/profile-source', {
+    method: 'POST',
+    body: JSON.stringify({ source_type, credentials, schema_name, data_source_id })
+  }),
   pushdownAssert: (source_type, credentials, table_name, column_name, rule_type, rule_config, schema_name, data_source_id) => fetchFromMiddleware('/api/v1/connectors/assert', {
     method: 'POST',
     body: JSON.stringify({ source_type, credentials, table_name, column_name, rule_type, rule_config, schema_name, data_source_id })

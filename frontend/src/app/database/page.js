@@ -190,6 +190,7 @@ export default function DatabaseNavigator() {
   const [expandedTables, setExpandedTables] = useState({ actor: true });
   const [tableColumns, setTableColumns] = useState({});
   const [searchTerm, setSearchTerm] = useState('');
+  const [profilingSource, setProfilingSource] = useState(false);
 
   // Connect Modal State
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
@@ -566,6 +567,31 @@ export default function DatabaseNavigator() {
               className="w-full pl-9 pr-4 py-2 bg-neutral-900 border border-neutral-800 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all placeholder-gray-600"
             />
           </div>
+
+          {!activeSource.isDefault && (
+            <button
+              onClick={async () => {
+                setProfilingSource(true);
+                try {
+                  const res = await middlewareApi.profileSource(
+                    activeSource.source_type,
+                    activeSource.credentials,
+                    null,
+                    activeSource.backendId || null
+                  );
+                  alert(res?.message || 'Source profiling completed and saved!');
+                } catch (err) {
+                  alert('Source profiling failed: ' + err.message);
+                } finally {
+                  setProfilingSource(false);
+                }
+              }}
+              disabled={profilingSource}
+              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm flex items-center space-x-2 shadow-lg shadow-emerald-500/20 transition-all shrink-0 disabled:opacity-50 cursor-pointer"
+            >
+              <span>{profilingSource ? 'Profiling...' : 'Profile All Tables'}</span>
+            </button>
+          )}
 
           <button
             onClick={() => setIsConnectModalOpen(true)}

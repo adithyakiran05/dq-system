@@ -74,6 +74,12 @@ class PushdownProfileRequest(BaseModel):
     data_type: str
     schema_name: Optional[str] = None
 
+class ProfileSourceRequest(BaseModel):
+    source_type: Optional[str] = None
+    credentials: Optional[dict[str, Any]] = None
+    data_source_id: Optional[int] = None
+    schema_name: Optional[str] = None
+
 class PushdownAssertionRequest(BaseModel):
     source_type: Optional[str] = None
     credentials: Optional[dict[str, Any]] = None

@@ -5,10 +5,12 @@ from app.models.schemas import (
     FetchSchemaRequest,
     FetchSampleRequest,
     PushdownProfileRequest,
+    ProfileSourceRequest,
     PushdownAssertionRequest
 )
 from app.connectors import ConnectorFactory, ConnectorError, ReadOnlyViolationError
 from app.services.data_sources_service import data_sources_service
+from app.services.database_service import database_service
 
 router = APIRouter(prefix="/connectors", tags=["Multi-Source Connectors"])
 
@@ -122,6 +124,7 @@ def pushdown_profile(req: PushdownProfileRequest, request: Request):
     to calculate column statistical distributions without moving raw data.
     """
     try:
+        tenant_id = getattr(request.state, "tenant_id", "default")
         _, connector = _resolve_connector(req, request)
         stats = connector.compute_column_stats(
             table_name=req.table_name,
@@ -129,6 +132,7 @@ def pushdown_profile(req: PushdownProfileRequest, request: Request):
             data_type=req.data_type,
             schema=req.schema_name
         )
+        database_service.save_profile(stats, tenant_id=tenant_id)
         return StandardResponse(
             status="success",
             message=f"Pushdown profiling completed for {req.table_name}.{req.column_name}",
@@ -171,4 +175,49 @@ def pushdown_assertion(req: PushdownAssertionRequest, request: Request):
         raise HTTPException(status_code=403, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Pushdown assertion failed: {str(e)}")
+
+
+@router.post("/profile-source", response_model=StandardResponse)
+def profile_entire_source(req: ProfileSourceRequest, request: Request):
+    """
+    Profiles all tables and columns in a connected customer data source via pushdown SQL
+    and saves the statistical summaries into dq_profiles under the tenant's RLS scope.
+    """
+    try:
+        tenant_id = getattr(request.state, "tenant_id", "default")
+        _, connector = _resolve_connector(req, request)
+        tables = connector.fetch_tables(schema=req.schema_name)
+
+        tables_profiled = 0
+        columns_profiled = 0
+        for tbl in tables:
+            t_name = tbl["table_name"] if isinstance(tbl, dict) else tbl
+            cols = connector.fetch_columns(table_name=t_name, schema=req.schema_name)
+            tables_profiled += 1
+            for col in cols:
+                c_name = col.get("column_name")
+                c_type = col.get("data_type", "text")
+                try:
+                    stats = connector.compute_column_stats(
+                        table_name=t_name,
+                        column_name=c_name,
+                        data_type=c_type,
+                        schema=req.schema_name,
+                    )
+                    database_service.save_profile(stats, tenant_id=tenant_id)
+                    columns_profiled += 1
+                except Exception:
+                    continue
+
+        return StandardResponse(
+            status="success",
+            message=f"Profiled {columns_profiled} columns across {tables_profiled} tables.",
+            data={"tables_profiled": tables_profiled, "columns_profiled": columns_profiled},
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ConnectorError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Source profiling failed: {str(e)}")
 
