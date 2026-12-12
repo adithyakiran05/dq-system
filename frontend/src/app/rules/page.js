@@ -253,7 +253,7 @@ export default function Home() {
   const currentRules = filteredRules.slice((currentPage - 1) * rulesPerPage, currentPage * rulesPerPage);
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white p-8">
+    <div className="min-h-screen bg-[#090b0e] text-white p-8">
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent flex items-center gap-4">
@@ -276,14 +276,14 @@ export default function Home() {
             <button 
               onClick={handleGenerate}
               disabled={generating}
-              className="bg-indigo-600 hover:bg-indigo-700 px-6 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50"
+              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-6 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50"
             >
               {generating ? "Triggering..." : "Generate New Rules"}
             </button>
           </div>
         </div>
 
-        <div className="flex space-x-4 mb-8 border-b border-slate-700">
+        <div className="flex space-x-4 mb-8 border-b border-white/[0.08]">
           <button
             onClick={() => setActiveTab('review')}
             className={`pb-2 px-1 font-medium transition-colors ${
@@ -309,7 +309,7 @@ export default function Home() {
         {activeTab === 'review' ? (
           <>
             {showConfigs && (
-          <div className="bg-slate-800 rounded-xl border border-slate-700 p-6 mb-8 shadow-xl grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="bg-[#11141b] rounded-xl border border-white/[0.08] p-6 mb-8 shadow-xl grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div>
               <h2 className="text-xl font-semibold mb-2 text-slate-200">Add New Configuration</h2>
               <p className="text-slate-400 text-sm mb-4">
@@ -320,7 +320,7 @@ export default function Home() {
                   value={customConfigText}
                   onChange={(e) => setCustomConfigText(e.target.value)}
                   disabled={!!selectedFile}
-                  className="w-full bg-slate-900 border border-slate-600 rounded-lg p-4 text-sm text-slate-200 h-32 focus:outline-none focus:border-indigo-500 disabled:opacity-50"
+                  className="w-full bg-[#090b0e] border border-slate-600 rounded-lg p-4 text-sm text-slate-200 h-32 focus:outline-none focus:border-indigo-500 disabled:opacity-50"
                   placeholder="Type your custom requirements here..."
                 />
                 <div className="flex items-center gap-4">
@@ -346,11 +346,11 @@ export default function Home() {
             <div>
               <h2 className="text-xl font-semibold mb-4 text-slate-200">Active Configurations</h2>
               {configs.length === 0 ? (
-                <div className="text-slate-500 text-sm italic p-4 bg-slate-900/30 rounded-lg border border-slate-700/50">No custom configurations active.</div>
+                <div className="text-slate-500 text-sm italic p-4 bg-[#090b0e]/40 rounded-lg border border-white/[0.06]">No custom configurations active.</div>
               ) : (
                 <div className="space-y-3 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                   {configs.map(conf => (
-                    <div key={conf.id} className="bg-slate-900/50 border border-slate-700 rounded-lg p-4 flex justify-between items-center">
+                    <div key={conf.id} className="bg-[#090b0e]/60 border border-white/[0.08] rounded-lg p-4 flex justify-between items-center">
                       <div className="flex-1 pr-4">
                         <p className="text-slate-300 text-sm font-mono truncate max-w-sm">{conf.config_text.substring(0, 150)}{conf.config_text.length > 150 ? '...' : ''}</p>
                         <p className="text-slate-500 text-xs mt-1">Uploaded: {new Date(conf.created_at).toLocaleString()}</p>
@@ -369,23 +369,23 @@ export default function Home() {
           </div>
         )}
 
-        <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-xl">
+        <div className="bg-[#11141b] rounded-xl border border-white/[0.08] overflow-hidden shadow-xl">
           {/* Toolbar for bulk actions and filtering */}
-          <div className="p-4 border-b border-slate-700 bg-slate-900/30 flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="p-4 border-b border-white/[0.08] bg-[#090b0e]/40 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex flex-wrap items-center gap-4 w-full md:w-auto flex-1">
               <input
                 type="text"
                 placeholder="Search rules..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="bg-slate-800 border border-slate-600 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 text-slate-200 w-full max-w-xs"
+                className="bg-[#11141b] border border-slate-600 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 text-slate-200 w-full max-w-xs"
               />
               <div className="flex items-center gap-2">
                 <label className="text-sm text-slate-400 font-medium">Table:</label>
                 <select 
                   value={filterTable}
                   onChange={(e) => setFilterTable(e.target.value)}
-                  className="bg-slate-800 border border-slate-600 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 text-slate-200 max-w-[150px]"
+                  className="bg-[#11141b] border border-slate-600 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 text-slate-200 max-w-[150px]"
                 >
                   {tableNames.map(type => (
                     <option key={type} value={type}>{type}</option>
@@ -397,7 +397,7 @@ export default function Home() {
                 <select 
                   value={filterType}
                   onChange={(e) => setFilterType(e.target.value)}
-                  className="bg-slate-800 border border-slate-600 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 text-slate-200 max-w-[150px]"
+                  className="bg-[#11141b] border border-slate-600 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 text-slate-200 max-w-[150px]"
                 >
                   {dqTypes.map(type => (
                     <option key={type} value={type}>{type || 'Unknown'}</option>
@@ -409,7 +409,7 @@ export default function Home() {
                 <select 
                   value={rulesPerPage}
                   onChange={(e) => setRulesPerPage(Number(e.target.value))}
-                  className="bg-slate-800 border border-slate-600 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 text-slate-200"
+                  className="bg-[#11141b] border border-slate-600 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 text-slate-200"
                 >
                   <option value={10}>10</option>
                   <option value={15}>15</option>
@@ -445,7 +445,7 @@ export default function Home() {
           ) : (
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-900/50 border-b border-slate-700">
+                <tr className="bg-[#090b0e]/60 border-b border-white/[0.08]">
                   <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Table</th>
                   <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Column</th>
                   <th className="p-4 text-slate-400 font-semibold text-sm uppercase">DQ Type</th>
@@ -457,7 +457,7 @@ export default function Home() {
               </thead>
               <tbody>
                 {currentRules.map(rule => (
-                  <tr key={rule.id} className="border-b border-slate-700/50 hover:bg-slate-700/20 transition-colors">
+                  <tr key={rule.id} className="border-b border-white/[0.06] hover:bg-slate-700/20 transition-colors">
                     <td className="p-4 text-sm font-medium">{rule.table_name}</td>
                     <td className="p-4 text-sm">{rule.column_name}</td>
                     <td className="p-4">
@@ -473,7 +473,7 @@ export default function Home() {
                     <td className="p-4">
                       {editingRuleId === rule.id ? (
                         <textarea 
-                          className="w-full bg-slate-900 border border-slate-600 rounded p-2 text-xs font-mono text-slate-300 resize-y min-h-[60px]"
+                          className="w-full bg-[#090b0e] border border-slate-600 rounded p-2 text-xs font-mono text-slate-300 resize-y min-h-[60px]"
                           value={editConfigText}
                           onChange={(e) => setEditConfigText(e.target.value)}
                         />
@@ -543,7 +543,7 @@ export default function Home() {
           
           {/* Pagination Controls */}
           {filteredRules.length > 0 && !loading && (
-            <div className="p-4 border-t border-slate-700 bg-slate-900/30 flex justify-between items-center">
+            <div className="p-4 border-t border-white/[0.08] bg-[#090b0e]/40 flex justify-between items-center">
               <span className="text-sm text-slate-400">
                 Showing {Math.min((currentPage - 1) * rulesPerPage + 1, filteredRules.length)} to {Math.min(currentPage * rulesPerPage, filteredRules.length)} of {filteredRules.length} rules
               </span>
@@ -551,7 +551,7 @@ export default function Home() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-md text-sm font-medium transition-colors disabled:opacity-50 text-slate-200"
+                  className="bg-[#11141b] hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-md text-sm font-medium transition-colors disabled:opacity-50 text-slate-200"
                 >
                   Previous
                 </button>
@@ -561,7 +561,7 @@ export default function Home() {
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages || totalPages === 0}
-                  className="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-md text-sm font-medium transition-colors disabled:opacity-50 text-slate-200"
+                  className="bg-[#11141b] hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-md text-sm font-medium transition-colors disabled:opacity-50 text-slate-200"
                 >
                   Next
                 </button>
@@ -571,7 +571,7 @@ export default function Home() {
         </div>
           </>
         ) : (
-          <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-2xl">
+          <div className="bg-[#11141b] rounded-xl border border-white/[0.08] overflow-hidden shadow-2xl">
             {history.length === 0 ? (
               <div className="p-12 text-center text-slate-400">
                 <p>No history available.</p>
@@ -579,13 +579,13 @@ export default function Home() {
             ) : (
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-900/50 text-slate-300 text-xs uppercase tracking-wider">
-                    <th className="p-4 font-semibold border-b border-slate-700">Generation Time</th>
-                    <th className="p-4 font-semibold border-b border-slate-700">Source</th>
-                    <th className="p-4 font-semibold border-b border-slate-700">Total Generated</th>
-                    <th className="p-4 font-semibold border-b border-slate-700">Approved</th>
-                    <th className="p-4 font-semibold border-b border-slate-700">Rejected</th>
-                    <th className="p-4 font-semibold border-b border-slate-700">Pending</th>
+                  <tr className="bg-[#090b0e]/60 text-slate-300 text-xs uppercase tracking-wider">
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Generation Time</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Source</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Total Generated</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Approved</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Rejected</th>
+                    <th className="p-4 font-semibold border-b border-white/[0.08]">Pending</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-700/50">

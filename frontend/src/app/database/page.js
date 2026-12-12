@@ -618,7 +618,7 @@ export default function DatabaseNavigator() {
 
           <button
             onClick={() => setIsConnectModalOpen(true)}
-            className="px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-medium text-sm flex items-center space-x-2 shadow-lg shadow-purple-500/20 transition-all shrink-0 cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-white font-medium text-sm flex items-center space-x-2 shadow-lg shadow-purple-500/20 transition-all shrink-0 cursor-pointer"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"/></svg>
             <span>Connect Data Source</span>

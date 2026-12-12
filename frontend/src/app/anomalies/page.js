@@ -73,7 +73,7 @@ export default function AnomaliesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white p-8">
+    <div className="min-h-screen text-slate-100 p-8">
       <div className="max-w-7xl mx-auto">
         {/* Navigation Breadcrumb */}
         <div className="flex items-center gap-2 text-sm text-slate-400 mb-6">
@@ -83,13 +83,13 @@ export default function AnomaliesPage() {
         </div>
 
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-6 border-b border-white/[0.06]">
           <div>
-            <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-red-400 via-pink-400 to-purple-500">
-              Anomalies & Pushdown Audits
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-100">
+              Audits &amp; Anomalies
             </h1>
             <p className="text-slate-400 text-sm mt-1">
-              Zero-latency audit telemetry and violation detection executed directly on target warehouses.
+              Pushdown audit telemetry and violation detection executed directly on target warehouses.
             </p>
           </div>
 
@@ -97,7 +97,7 @@ export default function AnomaliesPage() {
             <select
               value={selectedSourceId}
               onChange={(e) => setSelectedSourceId(e.target.value)}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-purple-500"
+              className="bg-[#11141b] border border-white/[0.08] text-slate-200 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-purple-500"
             >
               {savedSources.length === 0 ? (
                 <option value="">No Saved Data Sources</option>
@@ -111,7 +111,7 @@ export default function AnomaliesPage() {
             <select
               value={selectedTable}
               onChange={(e) => setSelectedTable(e.target.value)}
-              className="bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-purple-500"
+              className="bg-[#11141b] border border-white/[0.08] text-slate-200 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-purple-500"
             >
               <option value="all">All Tables</option>
               {tableFilter.map(t => (
@@ -122,7 +122,7 @@ export default function AnomaliesPage() {
             <button
               onClick={handleRunAudit}
               disabled={auditing}
-              className="flex items-center gap-2 bg-gradient-to-r from-red-600 to-purple-600 hover:from-red-500 hover:to-purple-500 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-red-500/20 disabled:opacity-50 transition-all cursor-pointer"
+              className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-5 py-2.5 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.2)] disabled:opacity-50 transition-all cursor-pointer"
             >
               <svg className={`w-4 h-4 ${auditing ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
@@ -161,15 +161,15 @@ export default function AnomaliesPage() {
 
         {/* Stat Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
-          <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6">
+          <div className="bg-[#11141b] border border-white/[0.08] rounded-2xl p-6">
             <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Total Logged Violations</div>
             <div className="text-3xl font-extrabold text-red-400">{violations.length}</div>
           </div>
-          <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6">
+          <div className="bg-[#11141b] border border-white/[0.08] rounded-2xl p-6">
             <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Total Pushdown Audits</div>
             <div className="text-3xl font-extrabold text-purple-400">{history.length}</div>
           </div>
-          <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6">
+          <div className="bg-[#11141b] border border-white/[0.08] rounded-2xl p-6">
             <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Avg Execution Latency</div>
             <div className="text-3xl font-extrabold text-emerald-400">
               {history.length > 0
@@ -177,7 +177,7 @@ export default function AnomaliesPage() {
                 : '0ms'}
             </div>
           </div>
-          <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6">
+          <div className="bg-[#11141b] border border-white/[0.08] rounded-2xl p-6">
             <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Target Isolation</div>
             <div className="text-sm font-semibold text-sky-400 mt-2 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
@@ -189,7 +189,7 @@ export default function AnomaliesPage() {
         {/* Main Grid: Violations & History */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Violations Feed (2 Cols) */}
-          <div className="lg:col-span-2 bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6">
+          <div className="lg:col-span-2 bg-[#11141b] border border-white/[0.08] rounded-2xl p-6">
             <h2 className="text-lg font-bold text-white mb-4 flex items-center justify-between">
               <span>Detected Violations & Anomaly Samples</span>
               <span className="text-xs font-normal text-slate-400">{violations.length} record(s)</span>
@@ -198,7 +198,7 @@ export default function AnomaliesPage() {
             {loading ? (
               <div className="p-8 text-center text-slate-400 text-sm">Loading violations...</div>
             ) : violations.length === 0 ? (
-              <div className="p-12 text-center text-slate-400 text-sm border border-dashed border-slate-700 rounded-xl">
+              <div className="p-12 text-center text-slate-400 text-sm border border-dashed border-white/[0.08] rounded-xl">
                 No violations detected for this tenant. Run a pushdown audit above to verify data health!
               </div>
             ) : (
@@ -212,7 +212,7 @@ export default function AnomaliesPage() {
                   }
 
                   return (
-                    <div key={v.id || i} className="bg-slate-900/60 border border-slate-700/50 rounded-xl p-4 hover:border-slate-600 transition-all">
+                    <div key={v.id || i} className="bg-[#090b0e]/70 border border-white/[0.06] rounded-xl p-4 hover:border-slate-600 transition-all">
                       <div className="flex items-center justify-between gap-3 mb-2">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-white text-sm">{v.table_name}.{v.column_name}</span>
@@ -243,7 +243,7 @@ export default function AnomaliesPage() {
           </div>
 
           {/* Audit History (1 Col) */}
-          <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6">
+          <div className="bg-[#11141b] border border-white/[0.08] rounded-2xl p-6">
             <h2 className="text-lg font-bold text-white mb-4 flex items-center justify-between">
               <span>Pushdown Audit Runs</span>
               <span className="text-xs font-normal text-slate-400">{history.length} run(s)</span>
@@ -252,13 +252,13 @@ export default function AnomaliesPage() {
             {loading ? (
               <div className="p-8 text-center text-slate-400 text-sm">Loading history...</div>
             ) : history.length === 0 ? (
-              <div className="p-12 text-center text-slate-400 text-sm border border-dashed border-slate-700 rounded-xl">
+              <div className="p-12 text-center text-slate-400 text-sm border border-dashed border-white/[0.08] rounded-xl">
                 No audit runs recorded yet.
               </div>
             ) : (
               <div className="space-y-3 max-h-[550px] overflow-y-auto pr-1">
                 {history.map((h) => (
-                  <div key={h.id} className="bg-slate-900/60 border border-slate-700/50 rounded-xl p-3 text-xs">
+                  <div key={h.id} className="bg-[#090b0e]/70 border border-white/[0.06] rounded-xl p-3 text-xs">
                     <div className="flex items-center justify-between mb-1">
                       <span className="font-semibold text-white">Run #{h.id}: {h.table_name}</span>
                       <span className="text-emerald-400 font-mono text-[11px]">{h.execution_duration_ms}ms</span>

@@ -65,108 +65,106 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white p-8">
+    <div className="min-h-screen p-8 text-slate-100">
       <div className="max-w-7xl mx-auto">
         {dbWarning && (
-          <div className="mb-6 bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-start gap-3 text-amber-300">
-            <svg className="w-6 h-6 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <div className="mb-6 bg-amber-500/10 border border-amber-500/25 rounded-xl p-4 flex items-start gap-3 text-amber-300">
+            <svg className="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             <div>
-              <div className="font-semibold text-sm">Database Offline / Network Notice</div>
+              <div className="font-semibold text-xs uppercase tracking-wider">Connectivity Notice</div>
               <div className="text-xs text-amber-200/80 mt-0.5">{dbWarning}</div>
             </div>
           </div>
         )}
-        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-10">
+
+        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-10 pb-6 border-b border-white/[0.06]">
           <div>
-            <div className="flex items-center gap-3 mb-2">
-              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                Workspace: {session.orgName} ({session.tenantId})
+            <div className="flex items-center gap-3 mb-2.5">
+              <span className="text-[11px] font-mono px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                {session.orgName} · {session.tenantId}
               </span>
-              {session.email ? (
+              {session.email && (
                 <button
                   onClick={() => { middlewareApi.logout(); router.replace('/login'); }}
-                  className="text-xs text-slate-400 hover:text-white underline cursor-pointer"
+                  className="text-xs text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
                 >
                   Sign Out ({session.email})
                 </button>
-              ) : (
-                <Link href="/login" className="text-xs text-indigo-400 hover:text-indigo-300 underline">
-                  Sign In
-                </Link>
               )}
             </div>
-            <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-600 mb-2">
-              Data Health Dashboard
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-100">
+              Data Health Overview
             </h1>
-            <p className="text-slate-400">Monitor and enforce data quality across your infrastructure.</p>
+            <p className="text-slate-400 text-sm mt-1">Real-time pushdown telemetry across your connected warehouses.</p>
           </div>
-          <button 
+          <button
             onClick={handleRunChecks}
             disabled={running}
-            className="bg-indigo-600 hover:bg-indigo-700 px-6 py-3 rounded-xl font-bold transition-all shadow-lg shadow-indigo-500/20 disabled:opacity-50"
+            className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-[0_0_24px_rgba(16,185,129,0.2)] disabled:opacity-50 cursor-pointer shrink-0"
           >
-            {running ? "Triggering..." : "Run DQ Checks"}
+            {running ? "Running Audits..." : "Run DQ Audits"}
           </button>
         </div>
 
         {/* Metrics Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
-          <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
-            <h3 className="text-slate-400 text-sm font-medium mb-2">Global Health Score</h3>
-            <div className="flex items-end gap-2">
-              <span className={`text-4xl font-bold ${metrics.healthScore > 95 ? 'text-emerald-400' : metrics.healthScore > 80 ? 'text-amber-400' : 'text-red-400'}`}>
-                {metrics.healthScore}%
-              </span>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-5 mb-10">
+          <div className="bg-[#11141b] rounded-2xl p-6 border border-white/[0.08] hover:border-white/[0.14] transition-colors">
+            <h3 className="text-slate-400 text-xs font-medium uppercase tracking-wider mb-3">Global Health Score</h3>
+            <div className={`text-4xl font-semibold tabular-nums ${metrics.healthScore > 95 ? 'text-emerald-400' : metrics.healthScore > 80 ? 'text-amber-400' : 'text-rose-400'}`}>
+              {metrics.healthScore}%
             </div>
           </div>
-          <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
-            <h3 className="text-slate-400 text-sm font-medium mb-2">Total Anomalies</h3>
-            <div className="text-4xl font-bold text-red-400">{metrics.totalAnomalies}</div>
+          <div className="bg-[#11141b] rounded-2xl p-6 border border-white/[0.08] hover:border-white/[0.14] transition-colors">
+            <h3 className="text-slate-400 text-xs font-medium uppercase tracking-wider mb-3">Total Anomalies</h3>
+            <div className="text-4xl font-semibold tabular-nums text-rose-400">{metrics.totalAnomalies}</div>
           </div>
-          <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
-            <h3 className="text-slate-400 text-sm font-medium mb-2">Active Rules</h3>
-            <div className="text-4xl font-bold text-sky-400">{metrics.activeRules}</div>
+          <div className="bg-[#11141b] rounded-2xl p-6 border border-white/[0.08] hover:border-white/[0.14] transition-colors">
+            <h3 className="text-slate-400 text-xs font-medium uppercase tracking-wider mb-3">Active Rules</h3>
+            <div className="text-4xl font-semibold tabular-nums text-cyan-400">{metrics.activeRules}</div>
           </div>
-          <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 shadow-xl">
-            <h3 className="text-slate-400 text-sm font-medium mb-2">Tables Monitored</h3>
-            <div className="text-4xl font-bold text-purple-400">{metrics.tablesMonitored}</div>
+          <div className="bg-[#11141b] rounded-2xl p-6 border border-white/[0.08] hover:border-white/[0.14] transition-colors">
+            <h3 className="text-slate-400 text-xs font-medium uppercase tracking-wider mb-3">Tables Monitored</h3>
+            <div className="text-4xl font-semibold tabular-nums text-slate-100">{metrics.tablesMonitored}</div>
           </div>
         </div>
 
         {/* Table Health Breakdown */}
-        <div className="bg-slate-800 rounded-2xl border border-slate-700 overflow-hidden shadow-xl mb-12">
-          <div className="p-6 border-b border-slate-700">
-            <h2 className="text-xl font-semibold">Table Health Breakdown</h2>
+        <div className="bg-[#11141b] rounded-2xl border border-white/[0.08] overflow-hidden mb-10">
+          <div className="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between">
+            <h2 className="text-base font-semibold text-slate-100">Table Health Breakdown</h2>
+            <span className="text-xs font-mono text-slate-500">{tables.length} table(s)</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-900/50 text-slate-300 text-xs uppercase tracking-wider">
-                  <th className="p-4 font-semibold border-b border-slate-700">Data Source</th>
-                  <th className="p-4 font-semibold border-b border-slate-700">Table Name</th>
-                  <th className="p-4 font-semibold border-b border-slate-700 text-right">Total Rows</th>
-                  <th className="p-4 font-semibold border-b border-slate-700 text-right">Active Rules</th>
-                  <th className="p-4 font-semibold border-b border-slate-700 text-right">Anomalies</th>
-                  <th className="p-4 font-semibold border-b border-slate-700 text-right">Health Score</th>
+                <tr className="bg-[#090b0e]/70 text-slate-400 text-[11px] uppercase tracking-wider">
+                  <th className="p-4 font-semibold border-b border-white/[0.06]">Data Source</th>
+                  <th className="p-4 font-semibold border-b border-white/[0.06]">Table Name</th>
+                  <th className="p-4 font-semibold border-b border-white/[0.06] text-right">Total Rows</th>
+                  <th className="p-4 font-semibold border-b border-white/[0.06] text-right">Active Rules</th>
+                  <th className="p-4 font-semibold border-b border-white/[0.06] text-right">Anomalies</th>
+                  <th className="p-4 font-semibold border-b border-white/[0.06] text-right">Health Score</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-700/50">
+              <tbody className="divide-y divide-white/[0.05] text-sm">
                 {tables.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="p-8 text-center text-slate-400">No tables monitored yet. Connect a warehouse in Database and click &quot;Profile All Tables&quot; to get started.</td>
+                    <td colSpan="6" className="p-10 text-center text-slate-500">
+                      No tables monitored yet. Connect a warehouse in <Link href="/database" className="text-emerald-400 hover:underline">Data Sources</Link> and click &quot;Profile All Tables&quot;.
+                    </td>
                   </tr>
                 ) : tables.map((t, i) => (
-                  <tr key={i} className="hover:bg-slate-750 transition-colors">
-                    <td className="p-4 text-xs text-purple-300 font-medium">{t.connection_name || 'Saved Source'}</td>
+                  <tr key={i} className="hover:bg-white/[0.02] transition-colors">
+                    <td className="p-4 text-xs font-mono text-cyan-300">{t.connection_name || 'Saved Source'}</td>
                     <td className="p-4 font-medium text-slate-200">{t.table_name}</td>
-                    <td className="p-4 text-right text-slate-400">{t.total_rows?.toLocaleString() || 0}</td>
-                    <td className="p-4 text-right text-sky-400 font-semibold">{t.active_rules}</td>
-                    <td className="p-4 text-right text-red-400 font-semibold">{t.total_anomalies}</td>
+                    <td className="p-4 text-right tabular-nums text-slate-400">{t.total_rows?.toLocaleString() || 0}</td>
+                    <td className="p-4 text-right tabular-nums text-cyan-400 font-semibold">{t.active_rules}</td>
+                    <td className="p-4 text-right tabular-nums text-rose-400 font-semibold">{t.total_anomalies}</td>
                     <td className="p-4 text-right">
-                      <span className={`inline-block px-3 py-1 rounded-full text-sm font-bold bg-opacity-20 ${
-                        t.health_score > 95 ? 'bg-emerald-500 text-emerald-400 border border-emerald-500/30' : 
-                        t.health_score > 80 ? 'bg-amber-500 text-amber-400 border border-amber-500/30' : 
-                        'bg-red-500 text-red-400 border border-red-500/30'
+                      <span className={`inline-block px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold ${
+                        t.health_score > 95 ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' :
+                        t.health_score > 80 ? 'bg-amber-500/15 text-amber-400 border border-amber-500/25' :
+                        'bg-rose-500/15 text-rose-400 border border-rose-500/25'
                       }`}>
                         {t.health_score}%
                       </span>
@@ -179,38 +177,38 @@ export default function Dashboard() {
         </div>
 
         {/* Quick Links */}
-        <h2 className="text-xl font-semibold mb-6">Quick Actions</h2>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Link href="/anomalies" className="group relative bg-slate-800 border border-slate-700 rounded-2xl p-6 hover:bg-slate-750 hover:border-red-500/30 transition-all">
-            <div className="w-12 h-12 rounded-xl bg-red-500/10 flex items-center justify-center text-red-400 mb-4 group-hover:scale-110 transition-transform">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-4">Quick Actions</h2>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+          <Link href="/anomalies" className="group bg-[#11141b] border border-white/[0.08] rounded-2xl p-5 hover:border-rose-500/30 transition-all">
+            <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mb-4">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             </div>
-            <h2 className="text-lg font-semibold text-white mb-2">Anomalies & Audits</h2>
-            <p className="text-sm text-slate-400">Run pushdown audits and view live anomaly feeds.</p>
+            <h3 className="text-sm font-semibold text-slate-100 mb-1">Audits &amp; Anomalies</h3>
+            <p className="text-xs text-slate-400">Run pushdown audits and inspect violation samples.</p>
           </Link>
 
-          <Link href="/database" className="group relative bg-slate-800 border border-slate-700 rounded-2xl p-6 hover:bg-slate-750 hover:border-purple-500/30 transition-all">
-            <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400 mb-4 group-hover:scale-110 transition-transform">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" /></svg>
+          <Link href="/database" className="group bg-[#11141b] border border-white/[0.08] rounded-2xl p-5 hover:border-emerald-500/30 transition-all">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" /></svg>
             </div>
-            <h2 className="text-lg font-semibold text-white mb-2">Database Navigator</h2>
-            <p className="text-sm text-slate-400">Explore mapped schemas and column profiles.</p>
+            <h3 className="text-sm font-semibold text-slate-100 mb-1">Data Sources</h3>
+            <p className="text-xs text-slate-400">Connect warehouses, view schemas &amp; column profiles.</p>
           </Link>
 
-          <Link href="/rules" className="group relative bg-slate-800 border border-slate-700 rounded-2xl p-6 hover:bg-slate-750 hover:border-green-500/30 transition-all">
-            <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center text-green-400 mb-4 group-hover:scale-110 transition-transform">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+          <Link href="/rules" className="group bg-[#11141b] border border-white/[0.08] rounded-2xl p-5 hover:border-cyan-500/30 transition-all">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
             </div>
-            <h2 className="text-lg font-semibold text-white mb-2">Rules Review</h2>
-            <p className="text-sm text-slate-400">Review, trigger, and manage DQ rules.</p>
+            <h3 className="text-sm font-semibold text-slate-100 mb-1">Rule Studio</h3>
+            <p className="text-xs text-slate-400">Synthesize, edit, and approve AI data quality rules.</p>
           </Link>
 
-          <Link href="/configs" className="group relative bg-slate-800 border border-slate-700 rounded-2xl p-6 hover:bg-slate-750 hover:border-orange-500/30 transition-all">
-            <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-400 mb-4 group-hover:scale-110 transition-transform">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+          <Link href="/configs" className="group bg-[#11141b] border border-white/[0.08] rounded-2xl p-5 hover:border-amber-500/30 transition-all">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-4">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
             </div>
-            <h2 className="text-lg font-semibold text-white mb-2">Configurations</h2>
-            <p className="text-sm text-slate-400">Manage business constraints and settings.</p>
+            <h3 className="text-sm font-semibold text-slate-100 mb-1">Policies &amp; Alerts</h3>
+            <p className="text-xs text-slate-400">Manage domain rules, Slack webhooks, and schedules.</p>
           </Link>
         </div>
       </div>
