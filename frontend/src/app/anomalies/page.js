@@ -3,9 +3,68 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { middlewareApi } from '@/lib/middleware-client';
 
+const CHART_COLORS = ['#10b981', '#06b6d4', '#f59e0b', '#f43f5e', '#a855f7', '#3b82f6'];
+
+function SvgDonutChart({ segments, centerLabel, centerValue }) {
+  const total = segments.reduce((sum, s) => sum + (Number(s.value) || 0), 0);
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  let cumulative = 0;
+
+  return (
+    <div className="flex items-center gap-6">
+      <div className="relative w-32 h-32 shrink-0">
+        <svg viewBox="0 0 110 110" className="w-full h-full -rotate-90">
+          <circle cx="55" cy="55" r={radius} fill="transparent" stroke="rgba(255,255,255,0.06)" strokeWidth="14" />
+          {total > 0 && segments.map((seg, idx) => {
+            const val = Number(seg.value) || 0;
+            if (val <= 0) return null;
+            const dash = (val / total) * circumference;
+            const offset = -cumulative;
+            cumulative += dash;
+            return (
+              <circle
+                key={idx}
+                cx="55"
+                cy="55"
+                r={radius}
+                fill="transparent"
+                stroke={seg.color || CHART_COLORS[idx % CHART_COLORS.length]}
+                strokeWidth="14"
+                strokeDasharray={`${dash} ${circumference}`}
+                strokeDashoffset={offset}
+              />
+            );
+          })}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-lg font-semibold tabular-nums text-slate-100">{centerValue}</span>
+          <span className="text-[10px] uppercase tracking-wider text-slate-400">{centerLabel}</span>
+        </div>
+      </div>
+      <div className="flex-1 space-y-2 min-w-0">
+        {segments.length === 0 || total === 0 ? (
+          <div className="text-xs text-slate-500 italic">No audit data recorded yet.</div>
+        ) : segments.map((seg, idx) => (
+          <div key={idx} className="flex items-center justify-between text-xs gap-2">
+            <span className="flex items-center gap-2 text-slate-300 truncate">
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color || CHART_COLORS[idx % CHART_COLORS.length] }} />
+              <span className="truncate">{seg.label}</span>
+            </span>
+            <span className="font-mono text-slate-400 tabular-nums shrink-0">
+              {seg.value} ({((Number(seg.value) / total) * 100).toFixed(1)}%)
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function AnomaliesPage() {
   const [violations, setViolations] = useState([]);
   const [history, setHistory] = useState([]);
+  const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [auditing, setAuditing] = useState(false);
   const [selectedTable, setSelectedTable] = useState('all');
@@ -17,15 +76,17 @@ export default function AnomaliesPage() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [vRes, hRes, tablesRes, sourcesRes] = await Promise.all([
+      const [vRes, hRes, sumRes, tablesRes, sourcesRes] = await Promise.all([
         middlewareApi.fetchViolations(selectedTable === 'all' ? null : selectedTable),
         middlewareApi.fetchAuditHistory(25),
+        middlewareApi.fetchAuditSummary().catch(() => ({ data: null })),
         middlewareApi.getTables(),
         middlewareApi.listDataSources()
       ]);
 
       if (vRes?.data) setViolations(vRes.data);
       if (hRes?.data) setHistory(hRes.data);
+      if (sumRes?.data) setSummary(sumRes.data);
       if (tablesRes?.data) {
         setTableFilter(tablesRes.data.map(t => t.table_name));
       }
@@ -178,11 +239,37 @@ export default function AnomaliesPage() {
             </div>
           </div>
           <div className="bg-[#11141b] border border-white/[0.08] rounded-2xl p-6">
-            <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Target Isolation</div>
-            <div className="text-sm font-semibold text-sky-400 mt-2 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
-              PostgreSQL RLS Active
+            <div className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">Overall Outlier Rate</div>
+            <div className="text-3xl font-extrabold text-amber-400 tabular-nums">
+              {summary ? `${summary.overall_outlier_rate}%` : '0%'}
             </div>
+          </div>
+        </div>
+
+        {/* Pie / Donut Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+          <div className="bg-[#11141b] border border-white/[0.08] rounded-2xl p-6">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-5">Clean vs. Outlier Records</h2>
+            <SvgDonutChart
+              centerValue={summary ? `${summary.clean_rate}%` : '100%'}
+              centerLabel="Clean"
+              segments={[
+                { label: 'Clean Records', value: Math.max(0, (summary?.total_rows_checked || 0) - (summary?.total_violations_found || 0)), color: '#10b981' },
+                { label: 'Outlier / Violations', value: summary?.total_violations_found || 0, color: '#f43f5e' },
+              ]}
+            />
+          </div>
+          <div className="bg-[#11141b] border border-white/[0.08] rounded-2xl p-6">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-5">Violations by DQ Dimension</h2>
+            <SvgDonutChart
+              centerValue={violations.length}
+              centerLabel="Alerts"
+              segments={(summary?.by_dimension || []).map((d, i) => ({
+                label: d.label,
+                value: Number(d.count || 0),
+                color: CHART_COLORS[i % CHART_COLORS.length],
+              }))}
+            />
           </div>
         </div>
 
@@ -264,8 +351,9 @@ export default function AnomaliesPage() {
                       <span className="text-emerald-400 font-mono text-[11px]">{h.execution_duration_ms}ms</span>
                     </div>
                     <div className="flex items-center justify-between text-slate-400 mt-2">
-                      <span>Evaluated: <strong className="text-sky-300">{h.total_rules_evaluated}</strong> rules</span>
-                      <span>Violations: <strong className={h.total_violations_found > 0 ? 'text-red-400' : 'text-emerald-400'}>{h.total_violations_found}</strong></span>
+                      <span>Evaluated: <strong className="text-cyan-300">{h.total_rules_evaluated}</strong> rules</span>
+                      <span>Violations: <strong className={h.total_violations_found > 0 ? 'text-rose-400' : 'text-emerald-400'}>{h.total_violations_found}</strong></span>
+                      <span>Outlier: <strong className="text-amber-300 font-mono">{h.outlier_rate ?? 0}%</strong></span>
                     </div>
                     <div className="text-[10px] text-slate-500 mt-2 text-right">
                       {new Date(h.started_at).toLocaleString()}

@@ -82,29 +82,11 @@ export default function Home() {
     setSavingConfig(true);
     try {
       if (selectedFile) {
-        if (selectedFile.type !== 'application/pdf' && selectedFile.type !== 'text/plain') {
-          throw new Error("Only PDF and TXT files are supported");
-        }
-        
-        // 1. Get Presigned URL directly from Middleware
-        const presignRes = await middlewareApi.getPresignedUrl(selectedFile.name, selectedFile.type);
-        const { url } = presignRes.data;
-        
-        // 2. Upload directly to S3
-        const uploadRes = await fetch(url, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': selectedFile.type
-          },
-          body: selectedFile
-        });
-        
-        if (!uploadRes.ok) throw new Error("Failed to upload to S3");
+        await middlewareApi.uploadConfigFile(selectedFile);
         setSavingConfig(false);
-        alert("File uploaded successfully! Processing will happen in the background.");
+        alert("Policy file parsed and saved to your workspace!");
         setSelectedFile(null);
-        setTimeout(fetchConfigs, 3000); // Wait for processing
-        
+        fetchConfigs();
       } else {
         // Plain text flow via Middleware
         await middlewareApi.saveConfig(customConfigText);

@@ -87,6 +87,25 @@ export const middlewareApi = {
     method: 'POST',
     body: JSON.stringify({ filename, contentType })
   }),
+  uploadConfigFile: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const headers = {};
+    if (typeof window !== 'undefined') {
+      const authToken = localStorage.getItem('auth_token');
+      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+    }
+    const response = await fetch(`${MIDDLEWARE_URL}/api/v1/configs/upload`, {
+      method: 'POST',
+      headers,
+      body: formData
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || data.detail || 'File upload failed');
+    }
+    return data;
+  },
 
   // Database
   getDatabaseProfiles: (data_source_id = null) => fetchFromMiddleware(
@@ -147,6 +166,7 @@ export const middlewareApi = {
     body: JSON.stringify({ source_type, credentials, tables, schema_name, data_source_id })
   }),
   fetchAuditHistory: (limit = 20) => fetchFromMiddleware(`/api/v1/audits/history?limit=${limit}`),
+  fetchAuditSummary: () => fetchFromMiddleware('/api/v1/audits/summary'),
   fetchViolations: (table_name = null, limit = 100) => {
     const q = table_name ? `?table_name=${encodeURIComponent(table_name)}&limit=${limit}` : `?limit=${limit}`;
     return fetchFromMiddleware(`/api/v1/audits/violations${q}`);

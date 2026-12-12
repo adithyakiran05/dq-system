@@ -54,32 +54,38 @@ class DatabaseService:
 
     @staticmethod
     def save_profile(stats: dict, tenant_id: Optional[str] = None, data_source_id: Optional[int] = None) -> None:
-        """Persists pushdown column profile statistics into dq_profiles under tenant RLS."""
+        """Atomically upserts pushdown column profile statistics into dq_profiles under tenant RLS."""
         table_name = stats.get("table_name")
         column_name = stats.get("column_name")
         if not table_name or not column_name:
             return
 
         with get_db_cursor(tenant_id) as cur:
-            if data_source_id is not None:
-                cur.execute(
-                    "DELETE FROM dq_profiles WHERE table_name = %s AND column_name = %s AND data_source_id = %s",
-                    (table_name, column_name, data_source_id),
-                )
-            else:
-                cur.execute(
-                    "DELETE FROM dq_profiles WHERE table_name = %s AND column_name = %s AND data_source_id IS NULL",
-                    (table_name, column_name),
-                )
             cur.execute(
                 """
                 INSERT INTO dq_profiles (
                     data_source_id, table_name, column_name, data_type, total_rows,
                     null_count, null_rate, distinct_count, distinct_rate,
                     min_value, max_value, avg_value, stddev_value,
-                    min_length, max_length, sample_values
+                    min_length, max_length, sample_values, profiled_at
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, CURRENT_TIMESTAMP)
+                ON CONFLICT ON CONSTRAINT uq_dq_profiles_org_src_tbl_col
+                DO UPDATE SET
+                    data_type = EXCLUDED.data_type,
+                    total_rows = EXCLUDED.total_rows,
+                    null_count = EXCLUDED.null_count,
+                    null_rate = EXCLUDED.null_rate,
+                    distinct_count = EXCLUDED.distinct_count,
+                    distinct_rate = EXCLUDED.distinct_rate,
+                    min_value = EXCLUDED.min_value,
+                    max_value = EXCLUDED.max_value,
+                    avg_value = EXCLUDED.avg_value,
+                    stddev_value = EXCLUDED.stddev_value,
+                    min_length = EXCLUDED.min_length,
+                    max_length = EXCLUDED.max_length,
+                    sample_values = EXCLUDED.sample_values,
+                    profiled_at = CURRENT_TIMESTAMP
                 """,
                 (
                     data_source_id,
@@ -99,6 +105,18 @@ class DatabaseService:
                     stats.get("max_length"),
                     json.dumps(stats.get("sample_values", []), default=str),
                 ),
+            )
+
+    @staticmethod
+    def cleanup_stale_profiles(data_source_id: Optional[int], active_tables: list[str], tenant_id: Optional[str] = None) -> None:
+        """Removes stale profile rows for tables that no longer exist in the source."""
+        if data_source_id is None or not active_tables:
+            return
+        placeholders = ", ".join(["%s"] * len(active_tables))
+        with get_db_cursor(tenant_id) as cur:
+            cur.execute(
+                f"DELETE FROM dq_profiles WHERE data_source_id = %s AND table_name NOT IN ({placeholders})",
+                (data_source_id, *active_tables),
             )
 
 database_service = DatabaseService()

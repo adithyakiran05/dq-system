@@ -200,6 +200,20 @@ class AgentService:
                                 for rule in valid_rules:
                                     cur.execute(
                                         """
+                                        SELECT 1 FROM dq_rules_proposed
+                                        WHERE status = 'proposed'
+                                          AND (data_source_id IS NOT DISTINCT FROM %s)
+                                          AND table_name = %s
+                                          AND column_name = %s
+                                          AND rule_type = %s
+                                        LIMIT 1
+                                        """,
+                                        (ds_id, rule["table_name"], rule["column_name"], rule["rule_type"]),
+                                    )
+                                    if cur.fetchone():
+                                        continue
+                                    cur.execute(
+                                        """
                                         INSERT INTO dq_rules_proposed (
                                             data_source_id, table_name, column_name, rule_type,
                                             rule_config, severity, confidence, generated_by, dq_type
@@ -217,7 +231,7 @@ class AgentService:
                                             rule.get("dq_type", "Validity"),
                                         ),
                                     )
-                            total_saved += len(valid_rules)
+                                    total_saved += 1
                         break
                     except Exception as e:
                         logger.warning(f"Batch {idx} attempt {attempt + 1} failed: {e}")

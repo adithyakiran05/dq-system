@@ -109,6 +109,17 @@ def get_audit_history(request: Request, limit: int = Query(default=20, le=100)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.get("/summary", response_model=StandardResponse)
+def get_audit_summary(request: Request):
+    """Returns aggregated outlier rates and violation distributions for charts."""
+    try:
+        tenant_id = getattr(request.state, "tenant_id", "default")
+        summary = audit_service.get_audit_summary(tenant_id=tenant_id)
+        return StandardResponse(status="success", data=summary)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/violations", response_model=StandardResponse)
 def get_violations(
     request: Request,

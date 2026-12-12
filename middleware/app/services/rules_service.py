@@ -95,11 +95,21 @@ class RulesService:
                     COUNT(*) as total_generated,
                     SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved_count,
                     SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected_count,
-                    SUM(CASE WHEN status = 'proposed' THEN 1 ELSE 0 END) as pending_count
+                    SUM(CASE WHEN status = 'proposed' THEN 1 ELSE 0 END) as pending_count,
+                    STRING_AGG(DISTINCT table_name, ', ') as tables
                 FROM dq_rules_proposed
                 GROUP BY DATE_TRUNC('minute', created_at), generated_by
                 ORDER BY generation_time DESC
             """)
-            return fetch_all_as_dicts(cur)
+            rows = fetch_all_as_dicts(cur)
+            for r in rows:
+                total = int(r.get("total_generated") or 0)
+                app = int(r.get("approved_count") or 0)
+                rej = int(r.get("rejected_count") or 0)
+                pend = int(r.get("pending_count") or 0)
+                r["approval_rate"] = round((app / total) * 100, 1) if total > 0 else 0.0
+                r["rejection_rate"] = round((rej / total) * 100, 1) if total > 0 else 0.0
+                r["pending_rate"] = round((pend / total) * 100, 1) if total > 0 else 0.0
+            return rows
 
 rules_service = RulesService()

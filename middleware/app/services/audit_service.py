@@ -138,7 +138,16 @@ class AuditService:
 
         # 4. Persist violations and audit run summary into RDS under RLS
         audit_run_id = None
+        total_rows_checked = 0
         with get_db_cursor(tenant_id) as cur:
+            # Look up profiled row count for accurate outlier rate calculation
+            cur.execute(
+                "SELECT COALESCE(MAX(total_rows), 0) FROM dq_profiles WHERE table_name = %s AND (data_source_id IS NOT DISTINCT FROM %s)",
+                (table_name, data_source_id),
+            )
+            r_cnt = cur.fetchone()
+            total_rows_checked = int(r_cnt[0] or 0) if r_cnt else 0
+
             # Insert violations
             if violations_to_insert:
                 for v in violations_to_insert:
@@ -154,11 +163,11 @@ class AuditService:
             cur.execute("""
                 INSERT INTO audit_runs (
                     data_source_id, table_name, total_rules_evaluated,
-                    total_violations_found, execution_duration_ms, status
+                    total_violations_found, total_rows_checked, execution_duration_ms, status
                 )
-                VALUES (%s, %s, %s, %s, %s, 'COMPLETED')
+                VALUES (%s, %s, %s, %s, %s, %s, 'COMPLETED')
                 RETURNING id
-            """, (data_source_id, table_name, len(rules), total_violations, duration_ms))
+            """, (data_source_id, table_name, len(rules), total_violations, total_rows_checked, duration_ms))
             row = cur.fetchone()
             audit_run_id = row[0] if row else None
 
@@ -192,14 +201,74 @@ class AuditService:
         with get_db_cursor(tenant_id) as cur:
             cur.execute("""
                 SELECT 
-                    id, data_source_id, table_name, total_rules_evaluated,
-                    total_violations_found, execution_duration_ms, status,
-                    started_at, completed_at
-                FROM audit_runs
-                ORDER BY started_at DESC
+                    a.id, a.data_source_id, ds.connection_name, a.table_name,
+                    a.total_rules_evaluated, a.total_violations_found,
+                    COALESCE(a.total_rows_checked, 0) AS total_rows_checked,
+                    a.execution_duration_ms, a.status, a.started_at, a.completed_at
+                FROM audit_runs a
+                LEFT JOIN data_sources ds ON ds.id = a.data_source_id
+                ORDER BY a.started_at DESC
                 LIMIT %s
             """, (limit,))
-            return fetch_all_as_dicts(cur)
+            rows = fetch_all_as_dicts(cur)
+            for r in rows:
+                checked = int(r.get("total_rows_checked") or 0)
+                viol = int(r.get("total_violations_found") or 0)
+                r["outlier_rate"] = round(min(100.0, (viol / checked) * 100), 2) if checked > 0 else 0.0
+            return rows
+
+    @staticmethod
+    def get_audit_summary(tenant_id: Optional[str] = None) -> dict:
+        with get_db_cursor(tenant_id) as cur:
+            cur.execute("""
+                SELECT
+                    COUNT(*) AS total_runs,
+                    COALESCE(SUM(total_rules_evaluated), 0) AS total_rules_evaluated,
+                    COALESCE(SUM(total_violations_found), 0) AS total_violations_found,
+                    COALESCE(SUM(total_rows_checked), 0) AS total_rows_checked
+                FROM audit_runs
+            """)
+            agg = fetch_one_as_dict(cur) or {}
+
+            cur.execute("""
+                SELECT COALESCE(dq_type, 'Validity') AS label, COUNT(*) AS count
+                FROM dq_violations
+                GROUP BY COALESCE(dq_type, 'Validity')
+                ORDER BY count DESC
+            """)
+            by_dimension = fetch_all_as_dicts(cur)
+
+            cur.execute("""
+                SELECT COALESCE(violation_details->>'severity', 'MEDIUM') AS label, COUNT(*) AS count
+                FROM dq_violations
+                GROUP BY COALESCE(violation_details->>'severity', 'MEDIUM')
+                ORDER BY count DESC
+            """)
+            by_severity = fetch_all_as_dicts(cur)
+
+            cur.execute("""
+                SELECT table_name AS label, COUNT(*) AS count
+                FROM dq_violations
+                GROUP BY table_name
+                ORDER BY count DESC
+                LIMIT 6
+            """)
+            by_table = fetch_all_as_dicts(cur)
+
+        total_rows = int(agg.get("total_rows_checked") or 0)
+        total_viol = int(agg.get("total_violations_found") or 0)
+        outlier_rate = round(min(100.0, (total_viol / total_rows) * 100), 2) if total_rows > 0 else 0.0
+        return {
+            "total_runs": int(agg.get("total_runs") or 0),
+            "total_rules_evaluated": int(agg.get("total_rules_evaluated") or 0),
+            "total_violations_found": total_viol,
+            "total_rows_checked": total_rows,
+            "overall_outlier_rate": outlier_rate,
+            "clean_rate": round(max(0.0, 100.0 - outlier_rate), 2),
+            "by_dimension": by_dimension,
+            "by_severity": by_severity,
+            "by_table": by_table,
+        }
 
     @staticmethod
     def get_violations(

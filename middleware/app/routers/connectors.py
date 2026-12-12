@@ -191,10 +191,12 @@ def profile_entire_source(req: ProfileSourceRequest, request: Request):
         _, connector = _resolve_connector(req, request)
         tables_profiled = 0
         columns_profiled = 0
+        active_table_names = []
         with connector.open_session():
             tables = connector.fetch_tables(schema=req.schema_name)
             for tbl in tables:
                 t_name = tbl["table_name"] if isinstance(tbl, dict) else tbl
+                active_table_names.append(t_name)
                 cols = connector.fetch_columns(table_name=t_name, schema=req.schema_name)
                 tables_profiled += 1
                 for col in cols:
@@ -214,6 +216,7 @@ def profile_entire_source(req: ProfileSourceRequest, request: Request):
                         columns_profiled += 1
                     except Exception:
                         continue
+        database_service.cleanup_stale_profiles(req.data_source_id, active_table_names, tenant_id=tenant_id)
 
         return StandardResponse(
             status="success",

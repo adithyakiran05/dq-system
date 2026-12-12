@@ -20,9 +20,10 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState('review');
   const [history, setHistory] = useState([]);
   
-  // Rule Parameterization State
+  // Rule Parameterization & Selection State
   const [editingRuleId, setEditingRuleId] = useState(null);
   const [editConfigText, setEditConfigText] = useState('');
+  const [selectedRuleIds, setSelectedRuleIds] = useState([]);
 
   const fetchRules = async (isBackground = false) => {
     if (!isBackground) setLoading(true);
@@ -92,29 +93,11 @@ export default function Home() {
     setSavingConfig(true);
     try {
       if (selectedFile) {
-        if (selectedFile.type !== 'application/pdf' && selectedFile.type !== 'text/plain') {
-          throw new Error("Only PDF and TXT files are supported");
-        }
-        
-        // 1. Get Presigned URL directly from Middleware
-        const presignRes = await middlewareApi.getPresignedUrl(selectedFile.name, selectedFile.type);
-        const { url } = presignRes.data;
-        
-        // 2. Upload directly to S3
-        const uploadRes = await fetch(url, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': selectedFile.type
-          },
-          body: selectedFile
-        });
-        
-        if (!uploadRes.ok) throw new Error("Failed to upload to S3");
+        await middlewareApi.uploadConfigFile(selectedFile);
         setSavingConfig(false);
-        alert("File uploaded successfully! Processing will happen in the background.");
+        alert("Policy file parsed and saved to your workspace!");
         setSelectedFile(null);
-        setTimeout(fetchConfigs, 3000); // Wait for processing
-        
+        fetchConfigs();
       } else {
         // Plain text flow via Middleware
         await middlewareApi.saveConfig(customConfigText);
@@ -420,18 +403,48 @@ export default function Home() {
               </div>
             </div>
             
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              {selectedRuleIds.length > 0 && (
+                <>
+                  <button
+                    onClick={async () => {
+                      const ids = [...selectedRuleIds];
+                      setRules(prev => prev.filter(r => !ids.includes(r.id)));
+                      setSelectedRuleIds([]);
+                      await middlewareApi.approveAllRules(ids);
+                      fetchRules(true);
+                      fetchHistory();
+                    }}
+                    className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Approve Selected ({selectedRuleIds.length})
+                  </button>
+                  <button
+                    onClick={async () => {
+                      const ids = [...selectedRuleIds];
+                      setRules(prev => prev.filter(r => !ids.includes(r.id)));
+                      setSelectedRuleIds([]);
+                      await middlewareApi.rejectAllRules(ids);
+                      fetchRules(true);
+                      fetchHistory();
+                    }}
+                    className="bg-rose-500 hover:bg-rose-400 text-white px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Reject Selected ({selectedRuleIds.length})
+                  </button>
+                </>
+              )}
               <button 
                 onClick={handleApproveAll}
                 disabled={filteredRules.length === 0}
-                className="bg-emerald-600 hover:bg-emerald-700 px-4 py-1.5 rounded-md text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                className="bg-emerald-600/80 hover:bg-emerald-600 px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
               >
                 Approve All ({filteredRules.length})
               </button>
               <button 
                 onClick={handleRejectAll}
                 disabled={filteredRules.length === 0}
-                className="bg-red-500 hover:bg-red-600 px-4 py-1.5 rounded-md text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                className="bg-rose-600/80 hover:bg-rose-600 px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
               >
                 Reject All ({filteredRules.length})
               </button>
@@ -446,18 +459,47 @@ export default function Home() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#090b0e]/60 border-b border-white/[0.08]">
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Table</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Column</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">DQ Type</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Rule</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Config</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Source</th>
-                  <th className="p-4 text-slate-400 font-semibold text-sm uppercase">Actions</th>
+                  <th className="p-4 w-10">
+                    <input
+                      type="checkbox"
+                      checked={currentRules.length > 0 && currentRules.every(r => selectedRuleIds.includes(r.id))}
+                      onChange={(e) => {
+                        const pageIds = currentRules.map(r => r.id);
+                        if (e.target.checked) {
+                          setSelectedRuleIds(prev => Array.from(new Set([...prev, ...pageIds])));
+                        } else {
+                          setSelectedRuleIds(prev => prev.filter(id => !pageIds.includes(id)));
+                        }
+                      }}
+                      className="rounded border-white/20 bg-[#090b0e] accent-emerald-500 cursor-pointer"
+                    />
+                  </th>
+                  <th className="p-4 text-slate-400 font-semibold text-xs uppercase">Table</th>
+                  <th className="p-4 text-slate-400 font-semibold text-xs uppercase">Column</th>
+                  <th className="p-4 text-slate-400 font-semibold text-xs uppercase">DQ Type</th>
+                  <th className="p-4 text-slate-400 font-semibold text-xs uppercase">Rule</th>
+                  <th className="p-4 text-slate-400 font-semibold text-xs uppercase">Config</th>
+                  <th className="p-4 text-slate-400 font-semibold text-xs uppercase">Source</th>
+                  <th className="p-4 text-slate-400 font-semibold text-xs uppercase">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {currentRules.map(rule => (
-                  <tr key={rule.id} className="border-b border-white/[0.06] hover:bg-slate-700/20 transition-colors">
+                  <tr key={rule.id} className={`border-b border-white/[0.06] hover:bg-white/[0.02] transition-colors ${selectedRuleIds.includes(rule.id) ? 'bg-emerald-500/[0.04]' : ''}`}>
+                    <td className="p-4">
+                      <input
+                        type="checkbox"
+                        checked={selectedRuleIds.includes(rule.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedRuleIds(prev => [...prev, rule.id]);
+                          } else {
+                            setSelectedRuleIds(prev => prev.filter(id => id !== rule.id));
+                          }
+                        }}
+                        className="rounded border-white/20 bg-[#090b0e] accent-emerald-500 cursor-pointer"
+                      />
+                    </td>
                     <td className="p-4 text-sm font-medium">{rule.table_name}</td>
                     <td className="p-4 text-sm">{rule.column_name}</td>
                     <td className="p-4">
@@ -571,44 +613,91 @@ export default function Home() {
         </div>
           </>
         ) : (
-          <div className="bg-[#11141b] rounded-xl border border-white/[0.08] overflow-hidden shadow-2xl">
-            {history.length === 0 ? (
-              <div className="p-12 text-center text-slate-400">
-                <p>No history available.</p>
-              </div>
-            ) : (
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#090b0e]/60 text-slate-300 text-xs uppercase tracking-wider">
-                    <th className="p-4 font-semibold border-b border-white/[0.08]">Generation Time</th>
-                    <th className="p-4 font-semibold border-b border-white/[0.08]">Source</th>
-                    <th className="p-4 font-semibold border-b border-white/[0.08]">Total Generated</th>
-                    <th className="p-4 font-semibold border-b border-white/[0.08]">Approved</th>
-                    <th className="p-4 font-semibold border-b border-white/[0.08]">Rejected</th>
-                    <th className="p-4 font-semibold border-b border-white/[0.08]">Pending</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-700/50">
-                  {history.map((run, i) => (
-                    <tr key={i} className="hover:bg-slate-750 transition-colors">
-                      <td className="p-4 text-sm font-medium">{new Date(run.generation_time).toLocaleString()}</td>
-                      <td className="p-4">
-                        <span className={`px-2 py-1 rounded text-xs font-semibold border ${
-                          run.generated_by === 'agent 1' ? 'bg-purple-500/10 text-purple-400 border-purple-500/20' : 
-                          'bg-slate-500/10 text-slate-400 border-slate-500/20'
-                        }`}>
-                          {run.generated_by || 'Unknown'}
-                        </span>
-                      </td>
-                      <td className="p-4 text-sm font-bold text-sky-400">{run.total_generated}</td>
-                      <td className="p-4 text-sm font-bold text-emerald-400">{run.approved_count}</td>
-                      <td className="p-4 text-sm font-bold text-red-400">{run.rejected_count}</td>
-                      <td className="p-4 text-sm font-bold text-amber-400">{run.pending_count}</td>
+          <div className="space-y-6">
+            {history.length > 0 && (() => {
+              const totals = history.reduce((acc, r) => ({
+                gen: acc.gen + Number(r.total_generated || 0),
+                app: acc.app + Number(r.approved_count || 0),
+                rej: acc.rej + Number(r.rejected_count || 0),
+              }), { gen: 0, app: 0, rej: 0 });
+              const appPct = totals.gen > 0 ? ((totals.app / totals.gen) * 100).toFixed(1) : '0.0';
+              const rejPct = totals.gen > 0 ? ((totals.rej / totals.gen) * 100).toFixed(1) : '0.0';
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-[#11141b] border border-white/[0.08] rounded-xl p-5">
+                    <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Generation Batches</div>
+                    <div className="text-2xl font-semibold tabular-nums text-cyan-400">{history.length} <span className="text-xs font-normal text-slate-500">({totals.gen} rules)</span></div>
+                  </div>
+                  <div className="bg-[#11141b] border border-white/[0.08] rounded-xl p-5">
+                    <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Overall Approval Rate</div>
+                    <div className="text-2xl font-semibold tabular-nums text-emerald-400">{appPct}% <span className="text-xs font-normal text-slate-500">({totals.app} approved)</span></div>
+                  </div>
+                  <div className="bg-[#11141b] border border-white/[0.08] rounded-xl p-5">
+                    <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Overall Rejection Rate</div>
+                    <div className="text-2xl font-semibold tabular-nums text-rose-400">{rejPct}% <span className="text-xs font-normal text-slate-500">({totals.rej} rejected)</span></div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="bg-[#11141b] rounded-xl border border-white/[0.08] overflow-hidden shadow-2xl">
+              {history.length === 0 ? (
+                <div className="p-12 text-center text-slate-400">
+                  <p>No generation history available yet.</p>
+                </div>
+              ) : (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#090b0e]/60 text-slate-400 text-[11px] uppercase tracking-wider">
+                      <th className="p-4 font-semibold border-b border-white/[0.08]">Generation Time</th>
+                      <th className="p-4 font-semibold border-b border-white/[0.08]">Engine / Tables</th>
+                      <th className="p-4 font-semibold border-b border-white/[0.08] text-right">Generated</th>
+                      <th className="p-4 font-semibold border-b border-white/[0.08]">Approval Rate</th>
+                      <th className="p-4 font-semibold border-b border-white/[0.08]">Rejection Rate</th>
+                      <th className="p-4 font-semibold border-b border-white/[0.08] text-right">Pending</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06] text-sm">
+                    {history.map((run, i) => {
+                      const total = Number(run.total_generated || 0);
+                      const appRate = run.approval_rate ?? (total > 0 ? Math.round((Number(run.approved_count || 0) / total) * 1000) / 10 : 0);
+                      const rejRate = run.rejection_rate ?? (total > 0 ? Math.round((Number(run.rejected_count || 0) / total) * 1000) / 10 : 0);
+                      return (
+                        <tr key={i} className="hover:bg-white/[0.02] transition-colors">
+                          <td className="p-4 font-medium text-slate-200">{new Date(run.generation_time).toLocaleString()}</td>
+                          <td className="p-4">
+                            <div className="flex flex-col gap-1">
+                              <span className="px-2 py-0.5 w-fit rounded text-[11px] font-mono bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                                {run.generated_by || 'bedrock-hybrid'}
+                              </span>
+                              {run.tables && <span className="text-xs text-slate-400 truncate max-w-[220px]">{run.tables}</span>}
+                            </div>
+                          </td>
+                          <td className="p-4 text-right font-semibold tabular-nums text-cyan-400">{total}</td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-2">
+                              <div className="w-20 h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
+                                <div className="h-full bg-emerald-400" style={{ width: `${Math.min(100, appRate)}%` }} />
+                              </div>
+                              <span className="text-xs font-mono text-emerald-400 tabular-nums">{appRate}% ({run.approved_count})</span>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-2">
+                              <div className="w-20 h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
+                                <div className="h-full bg-rose-400" style={{ width: `${Math.min(100, rejRate)}%` }} />
+                              </div>
+                              <span className="text-xs font-mono text-rose-400 tabular-nums">{rejRate}% ({run.rejected_count})</span>
+                            </div>
+                          </td>
+                          <td className="p-4 text-right font-semibold tabular-nums text-amber-400">{run.pending_count}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </div>
         )}
       </div>
