@@ -6,7 +6,7 @@ IDENTIFIER_REGEX = re.compile(r"^[a-zA-Z0-9_]+$")
 class DatabaseService:
     @staticmethod
     def get_profiles_grouped(tenant_id: str = "default") -> dict:
-        with get_db_cursor() as cur:
+        with get_db_cursor(tenant_id) as cur:
             cur.execute("SELECT * FROM dq_profiles ORDER BY table_name, column_name")
             rows = fetch_all_as_dicts(cur)
 
@@ -19,7 +19,7 @@ class DatabaseService:
             return grouped
 
     @staticmethod
-    def insert_record(table_name: str, payload: dict) -> dict:
+    def insert_record(table_name: str, payload: dict, tenant_id: str = "default") -> dict:
         if not table_name or not payload:
             raise ValueError("Table name and non-empty payload are required")
 
@@ -38,7 +38,7 @@ class DatabaseService:
         placeholders = ", ".join(["%s"] * len(values))
         sql = f"INSERT INTO {table_name} ({columns_str}) VALUES ({placeholders}) RETURNING *"
 
-        with get_db_cursor() as cur:
+        with get_db_cursor(tenant_id) as cur:
             cur.execute(sql, tuple(values))
             columns_ret = [desc[0] for desc in cur.description]
             row = cur.fetchone()

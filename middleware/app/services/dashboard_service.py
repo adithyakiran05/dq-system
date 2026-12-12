@@ -3,7 +3,7 @@ from app.db.connection import get_db_cursor, fetch_all_as_dicts, fetch_one_as_di
 class DashboardService:
     @staticmethod
     def get_metrics(tenant_id: str = "default") -> dict:
-        with get_db_cursor() as cur:
+        with get_db_cursor(tenant_id) as cur:
             # 1. Active rules
             cur.execute("SELECT COUNT(*) as active_rules FROM dq_rules")
             rules_row = fetch_one_as_dict(cur)
@@ -39,7 +39,7 @@ class DashboardService:
 
     @staticmethod
     def get_tables(tenant_id: str = "default") -> list[dict]:
-        with get_db_cursor() as cur:
+        with get_db_cursor(tenant_id) as cur:
             query = """
                 SELECT 
                     p.table_name,

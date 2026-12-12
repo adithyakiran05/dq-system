@@ -13,8 +13,16 @@ export default function Dashboard() {
   const [tables, setTables] = useState([]);
   const [running, setRunning] = useState(false);
   const [dbWarning, setDbWarning] = useState(null);
+  const [session, setSession] = useState({ tenantId: 'default', orgName: 'Default Workspace', email: '' });
 
   const fetchData = async () => {
+    if (typeof window !== 'undefined') {
+      setSession({
+        tenantId: localStorage.getItem('tenant_id') || 'default',
+        orgName: localStorage.getItem('org_name') || 'Default Workspace',
+        email: localStorage.getItem('user_email') || ''
+      });
+    }
     try {
       const dataMetrics = await middlewareApi.getMetrics();
       if (dataMetrics.status === 'db_offline') {
@@ -61,8 +69,25 @@ export default function Dashboard() {
             </div>
           </div>
         )}
-        <div className="flex justify-between items-center mb-10">
+        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-10">
           <div>
+            <div className="flex items-center gap-3 mb-2">
+              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                Workspace: {session.orgName} ({session.tenantId})
+              </span>
+              {session.email ? (
+                <button
+                  onClick={() => { middlewareApi.logout(); fetchData(); }}
+                  className="text-xs text-slate-400 hover:text-white underline cursor-pointer"
+                >
+                  Sign Out ({session.email})
+                </button>
+              ) : (
+                <Link href="/login" className="text-xs text-indigo-400 hover:text-indigo-300 underline">
+                  Sign In / Create Org
+                </Link>
+              )}
+            </div>
             <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-600 mb-2">
               Data Health Dashboard
             </h1>
@@ -146,7 +171,15 @@ export default function Dashboard() {
 
         {/* Quick Links */}
         <h2 className="text-xl font-semibold mb-6">Quick Actions</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <Link href="/anomalies" className="group relative bg-slate-800 border border-slate-700 rounded-2xl p-6 hover:bg-slate-750 hover:border-red-500/30 transition-all">
+            <div className="w-12 h-12 rounded-xl bg-red-500/10 flex items-center justify-center text-red-400 mb-4 group-hover:scale-110 transition-transform">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <h2 className="text-lg font-semibold text-white mb-2">Anomalies & Audits</h2>
+            <p className="text-sm text-slate-400">Run pushdown audits and view live anomaly feeds.</p>
+          </Link>
+
           <Link href="/database" className="group relative bg-slate-800 border border-slate-700 rounded-2xl p-6 hover:bg-slate-750 hover:border-purple-500/30 transition-all">
             <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400 mb-4 group-hover:scale-110 transition-transform">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" /></svg>

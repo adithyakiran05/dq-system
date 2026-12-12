@@ -10,7 +10,12 @@ from app.routers import (
     rules,
     configs,
     database,
-    triggers
+    triggers,
+    connectors,
+    audits,
+    data_sources,
+    auth,
+    alerts
 )
 
 @asynccontextmanager
@@ -48,6 +53,11 @@ app.include_router(rules.router, prefix=API_V1_PREFIX)
 app.include_router(configs.router, prefix=API_V1_PREFIX)
 app.include_router(database.router, prefix=API_V1_PREFIX)
 app.include_router(triggers.router, prefix=API_V1_PREFIX)
+app.include_router(connectors.router, prefix=API_V1_PREFIX)
+app.include_router(audits.router, prefix=API_V1_PREFIX)
+app.include_router(data_sources.router, prefix=API_V1_PREFIX)
+app.include_router(auth.router, prefix=API_V1_PREFIX)
+app.include_router(alerts.router, prefix=API_V1_PREFIX)
 
 @app.get("/health", tags=["Health"])
 async def health_check():

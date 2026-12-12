@@ -1,5 +1,6 @@
 fastapi
 uvicorn
+boto3
 groq
 pg8000
 httpx

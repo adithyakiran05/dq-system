@@ -45,9 +45,11 @@ class Settings(BaseSettings):
     LAMBDA_AGENT_TRIGGER_NAME: str = os.getenv("LAMBDA_AGENT_TRIGGER_NAME", "lambda-orchestrator-trigger")
     AGENT_TRIGGER_API_URL: str = os.getenv("NEXT_PUBLIC_TRIGGER_API_URL", "")
     
-    # Security / Multi-Tenancy
+    # Security / Multi-Tenancy / AWS Cognito
     REQUIRE_AUTH: bool = os.getenv("REQUIRE_AUTH", "false").lower() in ("true", "1")
     JWT_SECRET: str = os.getenv("JWT_SECRET", "super-secret-dq-key")
     DEFAULT_TENANT_ID: str = os.getenv("DEFAULT_TENANT_ID", "default")
+    COGNITO_USER_POOL_ID: str = os.getenv("COGNITO_USER_POOL_ID", "")
+    COGNITO_CLIENT_ID: str = os.getenv("COGNITO_CLIENT_ID", "")
 
 settings = Settings()

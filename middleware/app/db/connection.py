@@ -1,9 +1,11 @@
 import queue
 import time
 import logging
+from typing import Optional
 import pg8000
 from contextlib import contextmanager
 from app.config import settings
+from app.core.context import get_current_tenant
 
 logger = logging.getLogger("middleware.db.pool")
 
@@ -86,16 +88,22 @@ class DatabaseConnectionPool:
 db_pool = DatabaseConnectionPool(pool_size=10)
 
 @contextmanager
-def get_db_cursor():
+def get_db_cursor(tenant_id: Optional[str] = None):
     """
     Context manager that acquires a pooled connection in 0ms,
-    yields a cursor, and safely returns it to the pool.
+    binds the current tenant context and switches to the application role 'dq_app_user'
+    to enforce PostgreSQL Row-Level Security (RLS) at the kernel level,
+    yields a cursor, and safely resets and returns the connection to the pool.
     """
     conn = None
     has_error = False
+    effective_tenant = tenant_id or get_current_tenant() or "default"
     try:
         conn = db_pool.acquire()
         cur = conn.cursor()
+        # Enforce application role and RLS tenant context
+        cur.execute("SET ROLE dq_app_user;")
+        cur.execute("SELECT set_config('app.current_tenant_id', %s, false);", (effective_tenant,))
         yield cur
     except Exception as e:
         has_error = True
@@ -103,6 +111,12 @@ def get_db_cursor():
         raise
     finally:
         if conn:
+            try:
+                # Reset tenant and role context before returning to pool
+                reset_cur = conn.cursor()
+                reset_cur.execute("RESET app.current_tenant_id; RESET ROLE;")
+            except Exception:
+                pass
             db_pool.release(conn, discard=has_error)
 
 def fetch_all_as_dicts(cur):

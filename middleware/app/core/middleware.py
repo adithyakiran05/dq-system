@@ -3,6 +3,7 @@ import logging
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 from app.core.security import resolve_tenant_and_user
+from app.core.context import set_current_tenant, reset_current_tenant
 
 logger = logging.getLogger("middleware.ingress")
 
@@ -12,8 +13,9 @@ class StandaloneGatewayMiddleware(BaseHTTPMiddleware):
     Responsibilities:
     1. Intercepts incoming requests.
     2. Resolves tenant context (tenant_id) and user context.
-    3. Profiles response latency.
-    4. Attaches security and tenant headers to outgoing responses.
+    3. Sets contextual tenant contextvars for transparent database RLS scoping.
+    4. Profiles response latency.
+    5. Attaches security and tenant headers to outgoing responses.
     """
     async def dispatch(self, request: Request, call_next):
         # Allow CORS preflight requests to pass directly to CORSMiddleware
@@ -34,10 +36,16 @@ class StandaloneGatewayMiddleware(BaseHTTPMiddleware):
                 content={"status": "error", "message": getattr(auth_err, "detail", "Unauthorized")}
             )
 
-        # 2. Proceed to route handler
-        response: Response = await call_next(request)
+        # 2. Bind tenant to async context for automatic RLS enforcement
+        tenant_token = set_current_tenant(tenant_id)
 
-        # 3. Calculate latency and attach custom metadata headers
+        try:
+            # 3. Proceed to route handler
+            response: Response = await call_next(request)
+        finally:
+            reset_current_tenant(tenant_token)
+
+        # 4. Calculate latency and attach custom metadata headers
         duration = time.time() - start_time
         response.headers["X-Process-Time"] = f"{duration:.4f}s"
         response.headers["X-Tenant-ID"] = request.state.tenant_id

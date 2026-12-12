@@ -3,54 +3,30 @@ import json
 import pg8000
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv("dqagent/.env")
+load_dotenv("middleware/.env")
 
-# We don't use mcp.server.fastmcp anymore as requested, just regular python functions
-
-def get_connection():
-    return pg8000.connect(
+def get_connection(tenant_id: str = "default"):
+    """
+    Connects to the PostgreSQL RDS database, assumes the application role 'dq_app_user',
+    and scopes the session to 'tenant_id' for Row-Level Security (RLS).
+    """
+    conn = pg8000.connect(
         host=os.environ.get("DB_HOST"),
         port=int(os.environ.get("DB_PORT", "5432")),
         database=os.environ.get("DB_NAME"),
         user=os.environ.get("DB_USER"),
-        password=os.environ.get("DB_PASSWORD")
+        password=os.environ.get("DB_PASSWORD"),
+        timeout=10
     )
-
-def init_tables():
-    conn = get_connection()
+    conn.autocommit = True
     cur = conn.cursor()
-    # The reference used dq_rules_proposed, but let's use dq_rules as requested if that's what the schema is
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS dq_rules_proposed (
-            id SERIAL PRIMARY KEY,
-            table_name VARCHAR(255),
-            column_name VARCHAR(255),
-            rule_type VARCHAR(255),
-            rule_config JSONB,
-            severity VARCHAR(50),
-            confidence NUMERIC,
-            generated_by VARCHAR(255),
-            dq_type VARCHAR(255),
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS dq_custom_configs (
-            id SERIAL PRIMARY KEY,
-            config_text TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    conn.commit()
-    conn.close()
+    cur.execute("SET ROLE dq_app_user;")
+    cur.execute("SELECT set_config('app.current_tenant_id', %s, false);", (tenant_id or "default",))
+    return conn
 
-try:
-    init_tables()
-except Exception as e:
-    print(f"Warning: Failed to init tables: {e}")
-
-def get_profiles():
-    conn = get_connection()
+def get_profiles(tenant_id: str = "default"):
+    conn = get_connection(tenant_id)
     cur = conn.cursor()
     cur.execute("""
         SELECT
@@ -91,8 +67,8 @@ def get_profiles():
         for r in rows
     ], default=str)
 
-def get_profile(table_name: str, column_name: str):
-    conn = get_connection()
+def get_profile(table_name: str, column_name: str, tenant_id: str = "default"):
+    conn = get_connection(tenant_id)
     cur = conn.cursor()
     cur.execute("""
         SELECT
@@ -117,8 +93,8 @@ def get_profile(table_name: str, column_name: str):
     conn.close()
     return json.dumps(row, default=str)
 
-def get_existing_rules():
-    conn = get_connection()
+def get_existing_rules(tenant_id: str = "default"):
+    conn = get_connection(tenant_id)
     cur = conn.cursor()
     cur.execute("""
         SELECT
@@ -138,9 +114,10 @@ def save_rule(
     severity: str,
     confidence: float,
     rule_config: str = "{}",
-    dq_type: str = "general"
+    dq_type: str = "general",
+    tenant_id: str = "default"
 ):
-    conn = get_connection()
+    conn = get_connection(tenant_id)
     cur = conn.cursor()
     cur.execute("""
         INSERT INTO dq_rules_proposed(
@@ -154,7 +131,7 @@ def save_rule(
             dq_type
         )
         VALUES(
-            %s,%s,%s,%s,%s,%s,'agent 1',%s
+            %s,%s,%s,%s,%s,%s,'bedrock-agent',%s
         )
     """,
     (
@@ -166,13 +143,12 @@ def save_rule(
         confidence,
         dq_type
     ))
-    conn.commit()
     conn.close()
     return "saved"
 
-def save_rules_bulk(rules_json: str):
+def save_rules_bulk(rules_json: str, tenant_id: str = "default"):
     rules = json.loads(rules_json)
-    conn = get_connection()
+    conn = get_connection(tenant_id)
     cur = conn.cursor()
     inserted = 0
 
@@ -189,7 +165,7 @@ def save_rules_bulk(rules_json: str):
                 dq_type
             )
             VALUES(
-                %s,%s,%s,%s,%s,%s,'agent 1',%s
+                %s,%s,%s,%s,%s,%s,'bedrock-agent',%s
             )
         """,
         (
@@ -197,29 +173,27 @@ def save_rules_bulk(rules_json: str):
             rule["column_name"],
             rule["rule_type"],
             json.dumps(rule.get("rule_config", {})),
-            rule["severity"],
-            rule["confidence"],
+            rule.get("severity", "MEDIUM"),
+            rule.get("confidence", 0.9),
             rule.get("dq_type", "general")
         ))
         inserted += 1
 
-    conn.commit()
     conn.close()
     return f"Inserted {inserted} rules"
 
-def save_custom_config(config_text: str):
-    conn = get_connection()
+def save_custom_config(config_text: str, tenant_id: str = "default"):
+    conn = get_connection(tenant_id)
     cur = conn.cursor()
     cur.execute("""
         INSERT INTO dq_custom_configs (config_text)
         VALUES (%s)
     """, (config_text,))
-    conn.commit()
     conn.close()
     return "saved"
 
-def get_all_configs_text():
-    conn = get_connection()
+def get_all_configs_text(tenant_id: str = "default"):
+    conn = get_connection(tenant_id)
     cur = conn.cursor()
     cur.execute("""
         SELECT config_text 

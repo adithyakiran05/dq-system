@@ -90,5 +90,108 @@ export const middlewareApi = {
   // Triggers
   triggerProfiler: () => fetchFromMiddleware('/api/v1/triggers/profiler', { method: 'POST' }),
   triggerChecker: () => fetchFromMiddleware('/api/v1/triggers/checker', { method: 'POST' }),
-  triggerAgent: () => fetchFromMiddleware('/api/v1/triggers/agent', { method: 'POST' })
+  triggerAgent: () => fetchFromMiddleware('/api/v1/triggers/agent', { method: 'POST' }),
+
+  // Multi-Source Connectors
+  getSupportedConnectors: () => fetchFromMiddleware('/api/v1/connectors/supported'),
+  testConnector: (source_type, credentials) => fetchFromMiddleware('/api/v1/connectors/test', {
+    method: 'POST',
+    body: JSON.stringify({ source_type, credentials })
+  }),
+  fetchConnectorTables: (source_type, credentials, schema_name, data_source_id) => fetchFromMiddleware('/api/v1/connectors/tables', {
+    method: 'POST',
+    body: JSON.stringify({ source_type, credentials, schema_name, data_source_id })
+  }),
+  fetchConnectorColumns: (source_type, credentials, table_name, schema_name, data_source_id) => fetchFromMiddleware('/api/v1/connectors/columns', {
+    method: 'POST',
+    body: JSON.stringify({ source_type, credentials, table_name, schema_name, data_source_id })
+  }),
+  fetchConnectorSample: (source_type, credentials, table_name, schema_name, limit = 25, data_source_id) => fetchFromMiddleware('/api/v1/connectors/sample', {
+    method: 'POST',
+    body: JSON.stringify({ source_type, credentials, table_name, schema_name, limit, data_source_id })
+  }),
+  pushdownProfile: (source_type, credentials, table_name, column_name, data_type, schema_name, data_source_id) => fetchFromMiddleware('/api/v1/connectors/profile', {
+    method: 'POST',
+    body: JSON.stringify({ source_type, credentials, table_name, column_name, data_type, schema_name, data_source_id })
+  }),
+  pushdownAssert: (source_type, credentials, table_name, column_name, rule_type, rule_config, schema_name, data_source_id) => fetchFromMiddleware('/api/v1/connectors/assert', {
+    method: 'POST',
+    body: JSON.stringify({ source_type, credentials, table_name, column_name, rule_type, rule_config, schema_name, data_source_id })
+  }),
+  runTableAudit: (source_type, credentials, table_name, schema_name, data_source_id) => fetchFromMiddleware('/api/v1/audits/run', {
+    method: 'POST',
+    body: JSON.stringify({ source_type, credentials, table_name, schema_name, data_source_id })
+  }),
+  runBatchAudit: (source_type, credentials, tables, schema_name, data_source_id) => fetchFromMiddleware('/api/v1/audits/run-batch', {
+    method: 'POST',
+    body: JSON.stringify({ source_type, credentials, tables, schema_name, data_source_id })
+  }),
+  fetchAuditHistory: (limit = 20) => fetchFromMiddleware(`/api/v1/audits/history?limit=${limit}`),
+  fetchViolations: (table_name = null, limit = 100) => {
+    const q = table_name ? `?table_name=${encodeURIComponent(table_name)}&limit=${limit}` : `?limit=${limit}`;
+    return fetchFromMiddleware(`/api/v1/audits/violations${q}`);
+  },
+  listDataSources: () => fetchFromMiddleware('/api/v1/data-sources'),
+  saveDataSource: (connection_name, source_type, credentials) => fetchFromMiddleware('/api/v1/data-sources', {
+    method: 'POST',
+    body: JSON.stringify({ connection_name, source_type, credentials })
+  }),
+  testSavedDataSource: (source_id) => fetchFromMiddleware(`/api/v1/data-sources/${source_id}/test`, {
+    method: 'POST'
+  }),
+  deleteDataSource: (source_id) => fetchFromMiddleware(`/api/v1/data-sources/${source_id}`, {
+    method: 'DELETE'
+  }),
+  signup: async (organization_name, email, password, full_name = '') => {
+    const res = await fetchFromMiddleware('/api/v1/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify({ organization_name, email, password, full_name })
+    });
+    return res;
+  },
+  confirmSignup: (email, code) => fetchFromMiddleware('/api/v1/auth/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ email, code })
+  }),
+  login: async (email, password) => {
+    const res = await fetchFromMiddleware('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+    if (res?.data?.token && typeof window !== 'undefined') {
+      localStorage.setItem('auth_token', res.data.token);
+      localStorage.setItem('tenant_id', res.data.organization.tenant_id);
+      localStorage.setItem('org_name', res.data.organization.name);
+      localStorage.setItem('user_email', res.data.user.email);
+    }
+    return res;
+  },
+  getMe: () => fetchFromMiddleware('/api/v1/auth/me'),
+  logout: () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('tenant_id');
+      localStorage.removeItem('org_name');
+      localStorage.removeItem('user_email');
+    }
+  },
+  listAlertChannels: () => fetchFromMiddleware('/api/v1/alerts/channels'),
+  saveAlertChannel: (channel_name, channel_type, target, min_severity = 'HIGH') => fetchFromMiddleware('/api/v1/alerts/channels', {
+    method: 'POST',
+    body: JSON.stringify({ channel_name, channel_type, target, min_severity })
+  }),
+  deleteAlertChannel: (channel_id) => fetchFromMiddleware(`/api/v1/alerts/channels/${channel_id}`, {
+    method: 'DELETE'
+  }),
+  listAuditSchedules: () => fetchFromMiddleware('/api/v1/alerts/schedules'),
+  saveAuditSchedule: (data_source_id, table_name, frequency = 'daily') => fetchFromMiddleware('/api/v1/alerts/schedules', {
+    method: 'POST',
+    body: JSON.stringify({ data_source_id, table_name, frequency })
+  }),
+  deleteAuditSchedule: (schedule_id) => fetchFromMiddleware(`/api/v1/alerts/schedules/${schedule_id}`, {
+    method: 'DELETE'
+  }),
+  runDueSchedules: () => fetchFromMiddleware('/api/v1/alerts/schedules/run-due', {
+    method: 'POST'
+  })
 };

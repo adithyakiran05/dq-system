@@ -13,6 +13,11 @@ export default function Home() {
   const [configs, setConfigs] = useState([]);
   const [showAddConfig, setShowAddConfig] = useState(false);
   const [showManageConfigs, setShowManageConfigs] = useState(false);
+  const [alertChannels, setAlertChannels] = useState([]);
+  const [auditSchedules, setAuditSchedules] = useState([]);
+  const [savedSources, setSavedSources] = useState([]);
+  const [newChannel, setNewChannel] = useState({ channel_name: '', channel_type: 'slack', target: '', min_severity: 'HIGH' });
+  const [newSchedule, setNewSchedule] = useState({ data_source_id: '', table_name: '', frequency: 'daily' });
 
   const fetchRules = async (isBackground = false) => {
     if (!isBackground) setLoading(true);
@@ -35,9 +40,28 @@ export default function Home() {
     }
   };
 
+  const fetchAlertsAndSchedules = async () => {
+    try {
+      const [chRes, schRes, srcRes] = await Promise.all([
+        middlewareApi.listAlertChannels(),
+        middlewareApi.listAuditSchedules(),
+        middlewareApi.listDataSources(),
+      ]);
+      if (chRes?.data) setAlertChannels(chRes.data);
+      if (schRes?.data) setAuditSchedules(schRes.data);
+      if (srcRes?.data) {
+        setSavedSources(srcRes.data);
+        setNewSchedule(prev => prev.data_source_id ? prev : { ...prev, data_source_id: String(srcRes.data[0]?.id || '') });
+      }
+    } catch (e) {
+      console.warn("Could not fetch alerts/schedules:", e);
+    }
+  };
+
   useEffect(() => {
     fetchRules();
     fetchConfigs();
+    fetchAlertsAndSchedules();
     
     // Background polling: sync every 20s when visible
     const interval = setInterval(() => {
@@ -346,6 +370,151 @@ export default function Home() {
               </tbody>
             </table>
           )}
+        </div>
+
+        {/* Self-Serve Alert Channels & Audit Schedules */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-10">
+          {/* Alert Channels */}
+          <div className="bg-slate-800 rounded-xl border border-slate-700 p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-white mb-1">Violation Alert Channels</h2>
+            <p className="text-xs text-slate-400 mb-4">Send real-time Slack or Webhook notifications when pushdown audits find violations.</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+              <input
+                type="text"
+                placeholder="Channel Name (e.g. #data-alerts)"
+                value={newChannel.channel_name}
+                onChange={(e) => setNewChannel(p => ({ ...p, channel_name: e.target.value }))}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+              />
+              <select
+                value={newChannel.channel_type}
+                onChange={(e) => setNewChannel(p => ({ ...p, channel_type: e.target.value }))}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+              >
+                <option value="slack">Slack Webhook</option>
+                <option value="webhook">Custom JSON Webhook</option>
+                <option value="email">Email</option>
+              </select>
+            </div>
+            <div className="flex gap-2 mb-4">
+              <input
+                type="text"
+                placeholder="https://hooks.slack.com/services/... or email"
+                value={newChannel.target}
+                onChange={(e) => setNewChannel(p => ({ ...p, target: e.target.value }))}
+                className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+              />
+              <select
+                value={newChannel.min_severity}
+                onChange={(e) => setNewChannel(p => ({ ...p, min_severity: e.target.value }))}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white"
+              >
+                <option value="CRITICAL">CRITICAL</option>
+                <option value="HIGH">HIGH+</option>
+                <option value="MEDIUM">MEDIUM+</option>
+                <option value="LOW">ALL</option>
+              </select>
+              <button
+                onClick={async () => {
+                  if (!newChannel.channel_name || !newChannel.target) return;
+                  await middlewareApi.saveAlertChannel(newChannel.channel_name, newChannel.channel_type, newChannel.target, newChannel.min_severity);
+                  setNewChannel({ channel_name: '', channel_type: 'slack', target: '', min_severity: 'HIGH' });
+                  fetchAlertsAndSchedules();
+                }}
+                className="bg-indigo-600 hover:bg-indigo-500 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                Add
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {alertChannels.length === 0 ? (
+                <div className="text-xs text-slate-500 italic">No alert channels configured yet.</div>
+              ) : alertChannels.map(ch => (
+                <div key={ch.id} className="flex items-center justify-between bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2 text-xs">
+                  <div>
+                    <span className="font-semibold text-white">{ch.channel_name}</span>
+                    <span className="ml-2 px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 uppercase text-[10px]">{ch.channel_type}</span>
+                    <span className="ml-2 text-slate-400">{ch.min_severity}+</span>
+                  </div>
+                  <button
+                    onClick={async () => { await middlewareApi.deleteAlertChannel(ch.id); fetchAlertsAndSchedules(); }}
+                    className="text-red-400 hover:text-red-300 text-xs cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Audit Schedules */}
+          <div className="bg-slate-800 rounded-xl border border-slate-700 p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-white mb-1">Automated Audit Schedules</h2>
+            <p className="text-xs text-slate-400 mb-4">Schedule recurring pushdown audits on your saved data sources.</p>
+
+            <div className="flex flex-wrap gap-2 mb-4">
+              <select
+                value={newSchedule.data_source_id}
+                onChange={(e) => setNewSchedule(p => ({ ...p, data_source_id: e.target.value }))}
+                className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+              >
+                {savedSources.length === 0 ? (
+                  <option value="">No Saved Sources</option>
+                ) : savedSources.map(s => (
+                  <option key={s.id} value={s.id}>{s.connection_name}</option>
+                ))}
+              </select>
+              <input
+                type="text"
+                placeholder="Table name (e.g. orders)"
+                value={newSchedule.table_name}
+                onChange={(e) => setNewSchedule(p => ({ ...p, table_name: e.target.value }))}
+                className="w-36 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+              />
+              <select
+                value={newSchedule.frequency}
+                onChange={(e) => setNewSchedule(p => ({ ...p, frequency: e.target.value }))}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white"
+              >
+                <option value="hourly">Hourly</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+              </select>
+              <button
+                onClick={async () => {
+                  if (!newSchedule.data_source_id || !newSchedule.table_name) return;
+                  await middlewareApi.saveAuditSchedule(Number(newSchedule.data_source_id), newSchedule.table_name, newSchedule.frequency);
+                  setNewSchedule(p => ({ ...p, table_name: '' }));
+                  fetchAlertsAndSchedules();
+                }}
+                className="bg-emerald-600 hover:bg-emerald-500 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                Schedule
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {auditSchedules.length === 0 ? (
+                <div className="text-xs text-slate-500 italic">No automated schedules configured yet.</div>
+              ) : auditSchedules.map(sch => (
+                <div key={sch.id} className="flex items-center justify-between bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2 text-xs">
+                  <div>
+                    <span className="font-semibold text-white">{sch.table_name}</span>
+                    <span className="ml-2 text-slate-400">({sch.connection_name || `Source #${sch.data_source_id}`})</span>
+                    <span className="ml-2 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 uppercase text-[10px]">{sch.frequency}</span>
+                  </div>
+                  <button
+                    onClick={async () => { await middlewareApi.deleteAuditSchedule(sch.id); fetchAlertsAndSchedules(); }}
+                    className="text-red-400 hover:text-red-300 text-xs cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>
