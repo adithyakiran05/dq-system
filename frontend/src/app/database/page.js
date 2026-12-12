@@ -191,6 +191,7 @@ export default function DatabaseNavigator() {
   const [tableColumns, setTableColumns] = useState({});
   const [searchTerm, setSearchTerm] = useState('');
   const [profilingSource, setProfilingSource] = useState(false);
+  const [viewMode, setViewMode] = useState('schema'); // 'schema' | 'profiles'
 
   // Connect Modal State
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
@@ -272,22 +273,25 @@ export default function DatabaseNavigator() {
     }
   }, []);
 
-  // Fetch Tables from a Custom Connector
+  // Fetch Tables & Saved Profiles from a Custom Connector
   const fetchCustomConnectorTables = useCallback(async (source) => {
     setLoading(true);
     setError(null);
     setOfflineNotice(null);
     try {
-      const res = await middlewareApi.fetchConnectorTables(
-        source.source_type,
-        source.credentials,
-        null,
-        source.backendId || null
-      );
+      const [res, profRes] = await Promise.all([
+        middlewareApi.fetchConnectorTables(
+          source.source_type,
+          source.credentials,
+          null,
+          source.backendId || null
+        ),
+        middlewareApi.getDatabaseProfiles(source.backendId || null).catch(() => ({ data: {} }))
+      ]);
       if (res.status === 'success') {
         const tables = res.data || [];
         setTableList(tables);
-        setDatabase({});
+        setDatabase(profRes?.data || {});
         setTableColumns({});
       } else {
         setError(res.message || 'Failed to fetch tables from data warehouse.');
@@ -572,28 +576,44 @@ export default function DatabaseNavigator() {
           </div>
 
           {activeSource && !activeSource.isDefault && (
-            <button
-              onClick={async () => {
-                setProfilingSource(true);
-                try {
-                  const res = await middlewareApi.profileSource(
-                    activeSource.source_type,
-                    activeSource.credentials,
-                    null,
-                    activeSource.backendId || null
-                  );
-                  alert(res?.message || 'Source profiling completed and saved!');
-                } catch (err) {
-                  alert('Source profiling failed: ' + err.message);
-                } finally {
-                  setProfilingSource(false);
-                }
-              }}
-              disabled={profilingSource}
-              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm flex items-center space-x-2 shadow-lg shadow-emerald-500/20 transition-all shrink-0 disabled:opacity-50 cursor-pointer"
-            >
-              <span>{profilingSource ? 'Profiling...' : 'Profile All Tables'}</span>
-            </button>
+            <>
+              <button
+                onClick={() => setViewMode(prev => prev === 'profiles' ? 'schema' : 'profiles')}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all shrink-0 cursor-pointer border ${
+                  viewMode === 'profiles'
+                    ? 'bg-purple-600/20 border-purple-500/40 text-purple-300'
+                    : 'bg-neutral-900 border-neutral-800 text-gray-300 hover:text-white'
+                }`}
+              >
+                {viewMode === 'profiles' ? 'Schema View' : `View Profiles (${Object.keys(database).length})`}
+              </button>
+
+              <button
+                onClick={async () => {
+                  setProfilingSource(true);
+                  try {
+                    const res = await middlewareApi.profileSource(
+                      activeSource.source_type,
+                      activeSource.credentials,
+                      null,
+                      activeSource.backendId || null
+                    );
+                    const profRes = await middlewareApi.getDatabaseProfiles(activeSource.backendId || null);
+                    if (profRes?.data) setDatabase(profRes.data);
+                    setViewMode('profiles');
+                    alert(res?.message || 'Source profiling completed and saved!');
+                  } catch (err) {
+                    alert('Source profiling failed: ' + err.message);
+                  } finally {
+                    setProfilingSource(false);
+                  }
+                }}
+                disabled={profilingSource}
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm flex items-center space-x-2 shadow-lg shadow-emerald-500/20 transition-all shrink-0 disabled:opacity-50 cursor-pointer"
+              >
+                <span>{profilingSource ? 'Profiling...' : 'Profile All Tables'}</span>
+              </button>
+            </>
           )}
 
           <button
@@ -668,6 +688,67 @@ export default function DatabaseNavigator() {
             <h3 className="text-white font-medium mb-1">Failed to Reach Data Source</h3>
             <p className="text-red-400 text-xs max-w-md">{error}</p>
           </div>
+        ) : viewMode === 'profiles' ? (
+          Object.keys(database).length === 0 ? (
+            <div className="bg-neutral-900/40 border border-neutral-800 rounded-xl p-12 text-center">
+              <p className="text-gray-400 text-sm mb-3">No saved profiles yet for {activeSource?.name || 'this data source'}.</p>
+              <p className="text-xs text-gray-500">Click <strong className="text-emerald-400">Profile All Tables</strong> above to compute and store statistical column profiles.</p>
+            </div>
+          ) : (
+            Object.entries(database)
+              .filter(([tName]) => tName.toLowerCase().includes(searchTerm.toLowerCase()))
+              .map(([tName, profCols]) => (
+                <div key={tName} className="bg-neutral-900/40 border border-neutral-800 rounded-xl overflow-hidden">
+                  <div className="p-4 border-b border-neutral-800 flex items-center justify-between bg-white/[0.02]">
+                    <div className="flex items-center space-x-3">
+                      <span className="text-white font-semibold text-sm">{tName}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        {profCols.length} Profiled Columns
+                      </span>
+                    </div>
+                    <span className="text-xs text-gray-400">
+                      Rows: <strong className="text-gray-200">{profCols[0]?.total_rows ?? '-'}</strong>
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs whitespace-nowrap">
+                      <thead>
+                        <tr className="bg-black/40 text-gray-400 border-b border-neutral-800">
+                          <th className="p-3 font-medium">Column</th>
+                          <th className="p-3 font-medium">Type</th>
+                          <th className="p-3 font-medium text-right">Null %</th>
+                          <th className="p-3 font-medium text-right">Distinct %</th>
+                          <th className="p-3 font-medium">Min</th>
+                          <th className="p-3 font-medium">Max</th>
+                          <th className="p-3 font-medium text-right">Avg</th>
+                          <th className="p-3 font-medium text-right">Length</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-800/60">
+                        {profCols.map((col, idx) => (
+                          <tr key={col.id || idx} className="hover:bg-white/[0.02]">
+                            <td className="p-3 font-medium text-gray-200">{col.column_name}</td>
+                            <td className="p-3 font-mono text-purple-300">{col.data_type}</td>
+                            <td className="p-3 text-right">
+                              <span className={`px-2 py-0.5 rounded ${Number(col.null_rate) > 0 ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}`}>
+                                {(Number(col.null_rate || 0) * 100).toFixed(1)}%
+                              </span>
+                            </td>
+                            <td className="p-3 text-right text-sky-300">{(Number(col.distinct_rate || 0) * 100).toFixed(1)}%</td>
+                            <td className="p-3 font-mono text-gray-300 max-w-[140px] truncate">{col.min_value ?? '-'}</td>
+                            <td className="p-3 font-mono text-gray-300 max-w-[140px] truncate">{col.max_value ?? '-'}</td>
+                            <td className="p-3 text-right font-mono text-gray-300">{col.avg_value != null ? Number(col.avg_value).toFixed(2) : '-'}</td>
+                            <td className="p-3 text-right font-mono text-gray-400">
+                              {col.min_length != null || col.max_length != null ? `${col.min_length ?? 0}–${col.max_length ?? 0}` : '-'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))
+          )
         ) : filteredTableNames.length === 0 ? (
           <div className="text-center py-24 text-gray-500 text-sm">
             No tables found matching your search.

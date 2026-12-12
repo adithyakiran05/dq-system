@@ -89,7 +89,9 @@ export const middlewareApi = {
   }),
 
   // Database
-  getDatabaseProfiles: () => fetchFromMiddleware('/api/v1/database/profiles'),
+  getDatabaseProfiles: (data_source_id = null) => fetchFromMiddleware(
+    data_source_id ? `/api/v1/database/profiles?data_source_id=${data_source_id}` : '/api/v1/database/profiles'
+  ),
   insertTestRecord: (tableName, payload) => fetchFromMiddleware('/api/v1/database/insert', {
     method: 'POST',
     body: JSON.stringify({ tableName, payload })
