@@ -1,6 +1,7 @@
 import re
 import time
 from abc import ABC, abstractmethod
+from contextlib import contextmanager
 from typing import Any, Dict, List, Optional, Tuple
 
 class ReadOnlyViolationError(Exception):
@@ -55,6 +56,11 @@ class BaseConnector(ABC):
     def __init__(self, credentials: Dict[str, Any]):
         self.credentials = credentials
         self.source_type = "unknown"
+
+    @contextmanager
+    def open_session(self):
+        """Optional session scope to reuse a single warehouse connection across batch queries."""
+        yield self
 
     @abstractmethod
     def test_connection(self) -> Dict[str, Any]:

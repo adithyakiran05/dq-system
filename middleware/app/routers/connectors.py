@@ -132,7 +132,10 @@ def pushdown_profile(req: PushdownProfileRequest, request: Request):
             data_type=req.data_type,
             schema=req.schema_name
         )
-        database_service.save_profile(stats, tenant_id=tenant_id)
+        stats.setdefault("table_name", req.table_name)
+        stats.setdefault("column_name", req.column_name)
+        stats.setdefault("data_type", req.data_type)
+        database_service.save_profile(stats, tenant_id=tenant_id, data_source_id=req.data_source_id)
         return StandardResponse(
             status="success",
             message=f"Pushdown profiling completed for {req.table_name}.{req.column_name}",
@@ -186,28 +189,31 @@ def profile_entire_source(req: ProfileSourceRequest, request: Request):
     try:
         tenant_id = getattr(request.state, "tenant_id", "default")
         _, connector = _resolve_connector(req, request)
-        tables = connector.fetch_tables(schema=req.schema_name)
-
         tables_profiled = 0
         columns_profiled = 0
-        for tbl in tables:
-            t_name = tbl["table_name"] if isinstance(tbl, dict) else tbl
-            cols = connector.fetch_columns(table_name=t_name, schema=req.schema_name)
-            tables_profiled += 1
-            for col in cols:
-                c_name = col.get("column_name")
-                c_type = col.get("data_type", "text")
-                try:
-                    stats = connector.compute_column_stats(
-                        table_name=t_name,
-                        column_name=c_name,
-                        data_type=c_type,
-                        schema=req.schema_name,
-                    )
-                    database_service.save_profile(stats, tenant_id=tenant_id)
-                    columns_profiled += 1
-                except Exception:
-                    continue
+        with connector.open_session():
+            tables = connector.fetch_tables(schema=req.schema_name)
+            for tbl in tables:
+                t_name = tbl["table_name"] if isinstance(tbl, dict) else tbl
+                cols = connector.fetch_columns(table_name=t_name, schema=req.schema_name)
+                tables_profiled += 1
+                for col in cols:
+                    c_name = col.get("column_name")
+                    c_type = col.get("data_type", "text")
+                    try:
+                        stats = connector.compute_column_stats(
+                            table_name=t_name,
+                            column_name=c_name,
+                            data_type=c_type,
+                            schema=req.schema_name,
+                        )
+                        stats.setdefault("table_name", t_name)
+                        stats.setdefault("column_name", c_name)
+                        stats.setdefault("data_type", c_type)
+                        database_service.save_profile(stats, tenant_id=tenant_id, data_source_id=req.data_source_id)
+                        columns_profiled += 1
+                    except Exception:
+                        continue
 
         return StandardResponse(
             status="success",

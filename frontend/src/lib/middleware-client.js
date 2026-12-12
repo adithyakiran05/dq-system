@@ -12,11 +12,8 @@ async function fetchFromMiddleware(endpoint, options = {}) {
     ...(options.headers || {})
   };
 
-  // If a tenant ID is stored in localStorage or cookies, attach it:
+  // Attach Cognito JWT when signed in
   if (typeof window !== 'undefined') {
-    const tenantId = localStorage.getItem('tenant_id') || 'default';
-    headers['X-Tenant-ID'] = tenantId;
-
     const authToken = localStorage.getItem('auth_token');
     if (authToken) {
       headers['Authorization'] = `Bearer ${authToken}`;
@@ -27,6 +24,17 @@ async function fetchFromMiddleware(endpoint, options = {}) {
     ...options,
     headers
   });
+
+  if (response.status === 401 && typeof window !== 'undefined' && !endpoint.startsWith('/api/v1/auth/')) {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('tenant_id');
+    localStorage.removeItem('org_name');
+    localStorage.removeItem('user_email');
+    if (window.location.pathname !== '/login') {
+      window.location.href = '/login';
+    }
+    throw new Error('Session expired. Redirecting to login...');
+  }
 
   const data = await response.json();
   if (!response.ok) {
@@ -88,9 +96,15 @@ export const middlewareApi = {
   }),
 
   // Triggers
-  triggerProfiler: () => fetchFromMiddleware('/api/v1/triggers/profiler', { method: 'POST' }),
+  triggerProfiler: (data_source_id = null) => fetchFromMiddleware('/api/v1/triggers/profiler', {
+    method: 'POST',
+    body: JSON.stringify({ data_source_id })
+  }),
   triggerChecker: () => fetchFromMiddleware('/api/v1/triggers/checker', { method: 'POST' }),
-  triggerAgent: () => fetchFromMiddleware('/api/v1/triggers/agent', { method: 'POST' }),
+  triggerAgent: (data_source_id = null, table_name = null) => fetchFromMiddleware('/api/v1/triggers/agent', {
+    method: 'POST',
+    body: JSON.stringify({ data_source_id, table_name })
+  }),
 
   // Multi-Source Connectors
   getSupportedConnectors: () => fetchFromMiddleware('/api/v1/connectors/supported'),

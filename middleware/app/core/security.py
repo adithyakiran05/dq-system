@@ -50,28 +50,25 @@ def decode_cognito_token(token: str) -> dict:
 def resolve_tenant_and_user(request: Request) -> tuple[str, Optional[str]]:
     """
     Extracts tenant_id and user_id from the incoming request.
-    Priority:
-    1. Authorization Bearer Cognito JWT (verified via RS256 JWKS; reads custom:tenant_id and sub)
-    2. X-Tenant-ID header (when not using Bearer JWT)
-    3. Default tenant ID from settings
+    When REQUIRE_AUTH=True (production), ONLY a cryptographically verified
+    AWS Cognito RS256 JWT is accepted (preventing X-Tenant-ID header spoofing).
     """
     tenant_id = settings.DEFAULT_TENANT_ID
     user_id = None
 
-    custom_tenant = request.headers.get("X-Tenant-ID")
-    if custom_tenant:
-        tenant_id = custom_tenant
+    if not settings.REQUIRE_AUTH:
+        custom_tenant = request.headers.get("X-Tenant-ID")
+        if custom_tenant:
+            tenant_id = custom_tenant
 
     auth_header = request.headers.get("Authorization")
     if auth_header and auth_header.startswith("Bearer "):
         token = auth_header.split(" ", 1)[1].strip()
         try:
             payload = decode_cognito_token(token)
-            tenant_id = (
-                payload.get("custom:tenant_id")
-                or payload.get("tenant_id")
-                or tenant_id
-            )
+            tenant_id = payload.get("custom:tenant_id") or payload.get("tenant_id")
+            if not tenant_id:
+                raise ValueError("Missing tenant claim in Cognito token")
             user_id = payload.get("sub")
             request.state.user_email = payload.get("email")
             request.state.user_name = payload.get("name")

@@ -7,9 +7,15 @@ IDENTIFIER_REGEX = re.compile(r"^[a-zA-Z0-9_]+$")
 
 class DatabaseService:
     @staticmethod
-    def get_profiles_grouped(tenant_id: str = "default") -> dict:
+    def get_profiles_grouped(tenant_id: str = "default", data_source_id: Optional[int] = None) -> dict:
         with get_db_cursor(tenant_id) as cur:
-            cur.execute("SELECT * FROM dq_profiles ORDER BY table_name, column_name")
+            if data_source_id is not None:
+                cur.execute(
+                    "SELECT * FROM dq_profiles WHERE data_source_id = %s ORDER BY table_name, column_name",
+                    (data_source_id,),
+                )
+            else:
+                cur.execute("SELECT * FROM dq_profiles ORDER BY table_name, column_name")
             rows = fetch_all_as_dicts(cur)
 
             grouped = {}
@@ -47,7 +53,7 @@ class DatabaseService:
             return dict(zip(columns_ret, row)) if row else {}
 
     @staticmethod
-    def save_profile(stats: dict, tenant_id: Optional[str] = None) -> None:
+    def save_profile(stats: dict, tenant_id: Optional[str] = None, data_source_id: Optional[int] = None) -> None:
         """Persists pushdown column profile statistics into dq_profiles under tenant RLS."""
         table_name = stats.get("table_name")
         column_name = stats.get("column_name")
@@ -55,21 +61,28 @@ class DatabaseService:
             return
 
         with get_db_cursor(tenant_id) as cur:
-            cur.execute(
-                "DELETE FROM dq_profiles WHERE table_name = %s AND column_name = %s",
-                (table_name, column_name),
-            )
+            if data_source_id is not None:
+                cur.execute(
+                    "DELETE FROM dq_profiles WHERE table_name = %s AND column_name = %s AND data_source_id = %s",
+                    (table_name, column_name, data_source_id),
+                )
+            else:
+                cur.execute(
+                    "DELETE FROM dq_profiles WHERE table_name = %s AND column_name = %s AND data_source_id IS NULL",
+                    (table_name, column_name),
+                )
             cur.execute(
                 """
                 INSERT INTO dq_profiles (
-                    table_name, column_name, data_type, total_rows,
+                    data_source_id, table_name, column_name, data_type, total_rows,
                     null_count, null_rate, distinct_count, distinct_rate,
                     min_value, max_value, avg_value, stddev_value,
                     min_length, max_length, sample_values
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
                 """,
                 (
+                    data_source_id,
                     table_name,
                     column_name,
                     stats.get("data_type"),

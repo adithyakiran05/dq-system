@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { middlewareApi } from '@/lib/middleware-client';
 
 export default function LoginPage() {
@@ -194,10 +193,8 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 text-center text-xs text-slate-400">
-          <Link href="/" className="hover:text-white underline">
-            Continue to Default Demo Workspace
-          </Link>
+        <div className="mt-6 text-center text-xs text-slate-500">
+          Multi-tenant isolation powered by AWS Cognito &amp; PostgreSQL RLS
         </div>
       </div>
     </div>

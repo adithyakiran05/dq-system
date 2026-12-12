@@ -27,14 +27,22 @@ class AuditService:
         start_time = time.time()
         logger.info(f"Starting pushdown audit on table '{table_name}' ({source_type}) for tenant '{tenant_id or 'context'}'...")
 
-        # 1. Fetch active rules for this table from RDS
+        # 1. Fetch active rules for this table (and data_source_id if specified) from RDS
         with get_db_cursor(tenant_id) as cur:
-            cur.execute("""
-                SELECT id, table_name, column_name, rule_type, rule_config, severity, dq_type
-                FROM dq_rules
-                WHERE table_name = %s
-                ORDER BY id ASC
-            """, (table_name,))
+            if data_source_id is not None:
+                cur.execute("""
+                    SELECT id, data_source_id, table_name, column_name, rule_type, rule_config, severity, dq_type
+                    FROM dq_rules
+                    WHERE table_name = %s AND (data_source_id = %s OR data_source_id IS NULL)
+                    ORDER BY id ASC
+                """, (table_name, data_source_id))
+            else:
+                cur.execute("""
+                    SELECT id, data_source_id, table_name, column_name, rule_type, rule_config, severity, dq_type
+                    FROM dq_rules
+                    WHERE table_name = %s
+                    ORDER BY id ASC
+                """, (table_name,))
             rules = fetch_all_as_dicts(cur)
 
         if not rules:
@@ -56,74 +64,75 @@ class AuditService:
         rule_results = []
         violations_to_insert = []
 
-        # 3. Execute pushdown assertions
-        for rule in rules:
-            rule_id = rule["id"]
-            col_name = rule["column_name"]
-            r_type = rule["rule_type"]
-            r_config = rule.get("rule_config") or {}
-            if isinstance(r_config, str):
+        # 3. Execute pushdown assertions over a single reused warehouse session
+        with connector.open_session():
+            for rule in rules:
+                rule_id = rule["id"]
+                col_name = rule["column_name"]
+                r_type = rule["rule_type"]
+                r_config = rule.get("rule_config") or {}
+                if isinstance(r_config, str):
+                    try:
+                        r_config = json.loads(r_config)
+                    except Exception:
+                        r_config = {}
+
+                severity = rule.get("severity", "MEDIUM")
+                dq_type = rule.get("dq_type", "General")
+
                 try:
-                    r_config = json.loads(r_config)
-                except Exception:
-                    r_config = {}
+                    assert_res = connector.execute_pushdown_assertion(
+                        table_name=table_name,
+                        column_name=col_name,
+                        rule_type=r_type,
+                        rule_config=r_config,
+                        schema=schema_name
+                    )
+                    
+                    v_count = assert_res.get("violation_count", 0)
+                    passed = assert_res.get("passed", True)
+                    sample_violators = assert_res.get("sample_violations", [])
 
-            severity = rule.get("severity", "MEDIUM")
-            dq_type = rule.get("dq_type", "General")
+                    if v_count > 0:
+                        total_violations += v_count
+                        sample_offending = str(sample_violators[0]) if sample_violators else None
+                        violations_to_insert.append((
+                            data_source_id,
+                            table_name,
+                            col_name,
+                            r_type,
+                            sample_offending,
+                            json.dumps({
+                                "rule_id": rule_id,
+                                "severity": severity,
+                                "violation_count": v_count,
+                                "sample_violations": sample_violators[:5],
+                                "rule_config": r_config
+                            }, default=str),
+                            dq_type
+                        ))
 
-            try:
-                assert_res = connector.execute_pushdown_assertion(
-                    table_name=table_name,
-                    column_name=col_name,
-                    rule_type=r_type,
-                    rule_config=r_config,
-                    schema=schema_name
-                )
-                
-                v_count = assert_res.get("violation_count", 0)
-                passed = assert_res.get("passed", True)
-                sample_violators = assert_res.get("sample_violations", [])
+                    rule_results.append({
+                        "rule_id": rule_id,
+                        "column_name": col_name,
+                        "rule_type": r_type,
+                        "severity": severity,
+                        "dq_type": dq_type,
+                        "passed": passed,
+                        "violation_count": v_count,
+                        "sample_violations": sample_violators
+                    })
 
-                if v_count > 0:
-                    total_violations += v_count
-                    # Stage violation record for central metadata hub
-                    sample_offending = str(sample_violators[0]) if sample_violators else None
-                    violations_to_insert.append((
-                        table_name,
-                        col_name,
-                        r_type,
-                        sample_offending,
-                        json.dumps({
-                            "rule_id": rule_id,
-                            "severity": severity,
-                            "violation_count": v_count,
-                            "sample_violations": sample_violators[:5],
-                            "rule_config": r_config
-                        }, default=str),
-                        dq_type
-                    ))
-
-                rule_results.append({
-                    "rule_id": rule_id,
-                    "column_name": col_name,
-                    "rule_type": r_type,
-                    "severity": severity,
-                    "dq_type": dq_type,
-                    "passed": passed,
-                    "violation_count": v_count,
-                    "sample_violations": sample_violators
-                })
-
-            except Exception as e:
-                logger.error(f"Error asserting rule {rule_id} on {table_name}.{col_name}: {e}")
-                rule_results.append({
-                    "rule_id": rule_id,
-                    "column_name": col_name,
-                    "rule_type": r_type,
-                    "passed": False,
-                    "error": str(e),
-                    "violation_count": 0
-                })
+                except Exception as e:
+                    logger.error(f"Error asserting rule {rule_id} on {table_name}.{col_name}: {e}")
+                    rule_results.append({
+                        "rule_id": rule_id,
+                        "column_name": col_name,
+                        "rule_type": r_type,
+                        "passed": False,
+                        "error": str(e),
+                        "violation_count": 0
+                    })
 
         duration_ms = round((time.time() - start_time) * 1000, 2)
 
@@ -135,10 +144,10 @@ class AuditService:
                 for v in violations_to_insert:
                     cur.execute("""
                         INSERT INTO dq_violations (
-                            table_name, column_name, rule_type,
+                            data_source_id, table_name, column_name, rule_type,
                             offending_value, violation_details, dq_type
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
                     """, v)
 
             # Record audit run

@@ -18,11 +18,11 @@ class RulesService:
         with get_db_cursor(tenant_id) as cur:
             cur.execute("""
                 INSERT INTO dq_rules (
-                    table_name, column_name, rule_type, rule_config,
+                    data_source_id, table_name, column_name, rule_type, rule_config,
                     severity, confidence, generated_by, dq_type
                 )
                 SELECT 
-                    table_name, column_name, rule_type, rule_config,
+                    data_source_id, table_name, column_name, rule_type, rule_config,
                     severity, confidence, generated_by, dq_type
                 FROM dq_rules_proposed
                 WHERE id = %s AND status = 'proposed'
@@ -40,11 +40,11 @@ class RulesService:
             placeholders = ", ".join(["%s"] * len(rule_ids))
             cur.execute(f"""
                 INSERT INTO dq_rules (
-                    table_name, column_name, rule_type, rule_config,
+                    data_source_id, table_name, column_name, rule_type, rule_config,
                     severity, confidence, generated_by, dq_type
                 )
                 SELECT 
-                    table_name, column_name, rule_type, rule_config,
+                    data_source_id, table_name, column_name, rule_type, rule_config,
                     severity, confidence, generated_by, dq_type
                 FROM dq_rules_proposed
                 WHERE id IN ({placeholders}) AND status = 'proposed'

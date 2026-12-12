@@ -177,17 +177,17 @@ const SUPPORTED_SOURCES = [
 ];
 
 export default function DatabaseNavigator() {
-  // Source Management
-  const [sources, setSources] = useState([DEFAULT_SOURCE]);
-  const [activeSourceId, setActiveSourceId] = useState('default-rds');
+  // Source Management (Tenant-Scoped Saved Warehouses)
+  const [sources, setSources] = useState([]);
+  const [activeSourceId, setActiveSourceId] = useState(null);
   
   // Data States
-  const [database, setDatabase] = useState(SAMPLE_PAGILA_SCHEMA);
-  const [tableList, setTableList] = useState(Object.keys(SAMPLE_PAGILA_SCHEMA).map(t => ({ table_name: t })));
+  const [database, setDatabase] = useState({});
+  const [tableList, setTableList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [offlineNotice, setOfflineNotice] = useState(null);
-  const [expandedTables, setExpandedTables] = useState({ actor: true });
+  const [expandedTables, setExpandedTables] = useState({});
   const [tableColumns, setTableColumns] = useState({});
   const [searchTerm, setSearchTerm] = useState('');
   const [profilingSource, setProfilingSource] = useState(false);
@@ -217,7 +217,7 @@ export default function DatabaseNavigator() {
     error: null
   });
 
-  const activeSource = sources.find(s => s.id === activeSourceId) || DEFAULT_SOURCE;
+  const activeSource = sources.find(s => s.id === activeSourceId) || sources[0] || null;
 
   // Load saved sources from backend API (tenant-scoped via RLS)
   const loadSavedSources = useCallback(async () => {
@@ -234,7 +234,8 @@ export default function DatabaseNavigator() {
           secret_storage: s.secret_storage,
           isDefault: false
         }));
-        setSources([DEFAULT_SOURCE, ...mapped]);
+        setSources(mapped);
+        setActiveSourceId(prev => prev || mapped[0]?.id || null);
       }
     } catch (err) {
       console.warn('Could not load saved data sources from middleware:', err);
@@ -300,19 +301,21 @@ export default function DatabaseNavigator() {
 
   // Fetch data whenever active source changes
   useEffect(() => {
-    if (activeSource.isDefault) {
-      fetchDefaultDatabase();
-    } else {
+    if (activeSource) {
       fetchCustomConnectorTables(activeSource);
+    } else {
+      setTableList([]);
+      setDatabase({});
+      setTableColumns({});
     }
-  }, [activeSource, fetchDefaultDatabase, fetchCustomConnectorTables]);
+  }, [activeSource, fetchCustomConnectorTables]);
 
   // Toggle Table Expansion (and fetch columns for custom connectors on-demand)
   const toggleTable = async (tableName) => {
     const isCurrentlyExpanded = !!expandedTables[tableName];
     setExpandedTables(prev => ({ ...prev, [tableName]: !isCurrentlyExpanded }));
 
-    if (!isCurrentlyExpanded && !activeSource.isDefault && !tableColumns[tableName]) {
+    if (!isCurrentlyExpanded && activeSource && !activeSource.isDefault && !tableColumns[tableName]) {
       try {
         const res = await middlewareApi.fetchConnectorColumns(
           activeSource.source_type,
@@ -361,7 +364,7 @@ export default function DatabaseNavigator() {
         isDefault: false
       };
 
-      setSources(prev => [DEFAULT_SOURCE, ...prev.filter(s => !s.isDefault), newSource]);
+      setSources(prev => [...prev, newSource]);
       setActiveSourceId(newSource.id);
       setIsConnectModalOpen(false);
       setTestResult(null);
@@ -385,10 +388,10 @@ export default function DatabaseNavigator() {
         console.error('Failed to delete saved data source:', err);
       }
     }
-    const updated = sources.filter(s => s.id !== sourceId && !s.isDefault);
-    setSources([DEFAULT_SOURCE, ...updated]);
+    const updated = sources.filter(s => s.id !== sourceId);
+    setSources(updated);
     if (activeSourceId === sourceId) {
-      setActiveSourceId('default-rds');
+      setActiveSourceId(updated[0]?.id || null);
     }
   };
 
@@ -398,7 +401,7 @@ export default function DatabaseNavigator() {
     setSampleModal({ isOpen: true, tableName, rows: [], loading: true, error: null });
     try {
       let sampleRows = [];
-      if (activeSource.isDefault) {
+      if (activeSource?.isDefault) {
         if (offlineNotice) {
           sampleRows = SAMPLE_ROWS[tableName] || [
             { id: 1, name: 'Sample Item 1', status: 'ACTIVE', created_at: '2026-03-01' },
@@ -452,7 +455,7 @@ export default function DatabaseNavigator() {
   const executePushdownProfile = async () => {
     setQuickActionModal(prev => ({ ...prev, loading: true, error: null }));
     try {
-      if (activeSource.isDefault && offlineNotice) {
+      if (activeSource?.isDefault && offlineNotice) {
         // Offline demo stats
         setTimeout(() => {
           setQuickActionModal(prev => ({
@@ -491,7 +494,7 @@ export default function DatabaseNavigator() {
   const executePushdownAssert = async () => {
     setQuickActionModal(prev => ({ ...prev, loading: true, error: null }));
     try {
-      if (activeSource.isDefault && offlineNotice) {
+      if (activeSource?.isDefault && offlineNotice) {
         // Offline demo assertion
         setTimeout(() => {
           setQuickActionModal(prev => ({
@@ -568,7 +571,7 @@ export default function DatabaseNavigator() {
             />
           </div>
 
-          {!activeSource.isDefault && (
+          {activeSource && !activeSource.isDefault && (
             <button
               onClick={async () => {
                 setProfilingSource(true);
@@ -656,7 +659,7 @@ export default function DatabaseNavigator() {
           <div className="flex items-center justify-center py-24">
             <div className="flex flex-col items-center">
               <div className="w-10 h-10 rounded-full border-t-2 border-purple-500 animate-spin mb-4"></div>
-              <p className="text-gray-400 text-sm">Querying {activeSource.name} Catalog...</p>
+              <p className="text-gray-400 text-sm">Querying {activeSource?.name || 'Data Source'} Catalog...</p>
             </div>
           </div>
         ) : error ? (
@@ -673,7 +676,7 @@ export default function DatabaseNavigator() {
           filteredTableNames.map(tableObj => {
             const tableName = tableObj.table_name;
             const isExpanded = !!expandedTables[tableName];
-            const columns = activeSource.isDefault ? (database[tableName] || []) : (tableColumns[tableName] || []);
+            const columns = activeSource?.isDefault ? (database[tableName] || []) : (tableColumns[tableName] || []);
 
             return (
               <div key={tableName} className="bg-neutral-900/40 border border-neutral-800 rounded-xl overflow-hidden backdrop-blur-sm transition-all hover:border-neutral-700">
@@ -985,7 +988,7 @@ export default function DatabaseNavigator() {
                   <span>Pushdown Action:</span>
                   <span className="font-mono text-purple-400">{quickActionModal.tableName}.{quickActionModal.columnName}</span>
                 </h3>
-                <p className="text-xs text-gray-400 mt-0.5">Executes SQL aggregations directly inside {activeSource.name}.</p>
+                <p className="text-xs text-gray-400 mt-0.5">Executes SQL aggregations directly inside {activeSource?.name || 'your warehouse'}.</p>
               </div>
               <button onClick={() => setQuickActionModal(prev => ({ ...prev, isOpen: false }))} className="text-gray-500 hover:text-white cursor-pointer">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>

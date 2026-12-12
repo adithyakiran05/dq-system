@@ -1,5 +1,6 @@
 import pg8000
 import time
+from contextlib import contextmanager
 from typing import Any, Dict, List, Optional, Tuple
 from .base import BaseConnector, ConnectorError
 from .transpiler import SQLDialectTranspiler
@@ -14,6 +15,22 @@ class PostgresConnector(BaseConnector):
         self.user = credentials.get("user", "postgres")
         self.password = credentials.get("password", "")
         self.ssl = credentials.get("ssl", True)
+        self._persistent_conn = None
+
+    @contextmanager
+    def open_session(self):
+        """Reuses a single PostgreSQL connection across multiple pushdown queries."""
+        conn = self._get_connection()
+        conn.autocommit = True
+        self._persistent_conn = conn
+        try:
+            yield self
+        finally:
+            self._persistent_conn = None
+            try:
+                conn.close()
+            except Exception:
+                pass
 
     def _get_connection(self):
         try:
@@ -52,18 +69,21 @@ class PostgresConnector(BaseConnector):
             }
 
     def _execute_query(self, sql: str, params: Optional[Tuple] = None) -> List[Dict[str, Any]]:
-        conn = self._get_connection()
+        own_conn = self._persistent_conn is None
+        conn = self._persistent_conn if not own_conn else self._get_connection()
+        if own_conn:
+            conn.autocommit = True
         cur = conn.cursor()
         try:
             cur.execute(sql, params or ())
             if cur.description is None:
-                conn.close()
                 return []
             columns = [desc[0] for desc in cur.description]
             rows = cur.fetchall()
             return [dict(zip(columns, row)) for row in rows]
         finally:
-            conn.close()
+            if own_conn:
+                conn.close()
 
     def fetch_tables(self, schema: Optional[str] = "public") -> List[Dict[str, Any]]:
         target_schema = schema or "public"
@@ -120,6 +140,9 @@ class PostgresConnector(BaseConnector):
         nulls = stats.get("null_count") or 0
         distinct = stats.get("distinct_count") or 0
         return {
+            "table_name": table_name,
+            "column_name": column_name,
+            "data_type": data_type,
             **stats,
             "null_rate": round(nulls / total, 4) if total > 0 else 0.0,
             "distinct_rate": round(distinct / total, 4) if total > 0 else 0.0,
